@@ -210,9 +210,16 @@ export function createAzureStorageService({
       } catch (error) {
         const status = statusCodeOf(error);
 
-        // 409 (BlobAlreadyExists) or 412 (condition not met): something is
-        // already stored under the key, which is what keepExisting asks for.
-        if (!input.keepExisting || (status !== 409 && status !== 412)) {
+        // 409 (BlobAlreadyExists) or 412 (condition not met) usually mean
+        // something is already stored under the key, which is what
+        // keepExisting asks for. Other conflicts (a lease, a container being
+        // deleted) share those codes, so only a blob that is really there
+        // turns the error into success.
+        if (
+          !input.keepExisting ||
+          (status !== 409 && status !== 412) ||
+          !(await headObject(normalizedKey)).exists
+        ) {
           throw error;
         }
       }

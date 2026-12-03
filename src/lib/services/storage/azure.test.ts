@@ -240,3 +240,30 @@ test("deleted objects are gone", async () => {
 
   assert.equal((await storage.headObject("tmp/x")).exists, false);
 });
+
+test("a conflict is only taken as 'already stored' when the blob exists", async () => {
+  const { container } = createFakeContainer();
+  // A 409 for another reason (a lease, a container being deleted) while
+  // nothing is stored under the key.
+  const conflicting = {
+    containerName: container.containerName,
+    getBlockBlobClient: (key: string) => ({
+      ...container.getBlockBlobClient(key),
+      async uploadData() {
+        throw restError(409);
+      },
+    }),
+  } as unknown as AzureContainerClient;
+  const storage = createAzureStorageService({ client: conflicting, env: {} });
+
+  await assert.rejects(
+    () =>
+      storage.putObject({
+        body: new Uint8Array([1]),
+        contentType: "image/png",
+        key: "thumbnails/a.png",
+        keepExisting: true,
+      }),
+    /status 409/,
+  );
+});
