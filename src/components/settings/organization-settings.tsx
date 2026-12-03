@@ -349,7 +349,7 @@ export function OrganizationSettings({
                 error={errors.senderAddress}
                 helper={
                   values.senderAddressFromEnv
-                    ? "Set by the RESEND_FROM_EMAIL environment variable."
+                    ? "Set by the EMAIL_FROM (or RESEND_FROM_EMAIL) environment variable."
                     : "The address emails come from, at a domain you own. A subdomain such as notifications@sign.yourcompany.com keeps this site's mail apart from your everyday email."
                 }
                 label="Send email from"
@@ -975,6 +975,19 @@ function describeEmailStatus(status: EmailStatus): {
         ],
         ready: false,
         title: "Finish the domain in Resend",
+      };
+    case "smtp":
+      return {
+        lines: [
+          `Emails are sent from ${status.senderAddress} through the SMTP server ${status.host}. The server decides which senders it accepts, so the domain must be verified there.`,
+          status.verified
+            ? "A test email from this sender got through."
+            : "Send yourself a test email. If it arrives, email is working.",
+        ],
+        ready: status.verified,
+        title: status.verified
+          ? "Email is working"
+          : "Check that email gets through",
       };
     case "ready":
       return {

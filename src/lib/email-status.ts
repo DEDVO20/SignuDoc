@@ -10,6 +10,7 @@ import {
   isCaptureEmailDriverAllowed,
   resolveEmailDriver,
 } from "./services/email.ts";
+import { readSmtpSettings } from "./services/email-smtp.ts";
 import {
   getSettings,
   markEmailReady,
@@ -72,6 +73,17 @@ export type EmailStatus =
       senderAddress: string;
     }
   | { state: "ready"; domain: string; senderAddress: string }
+  /**
+   * EMAIL_DRIVER=smtp: mail goes to an SMTP server, which keeps its own list
+   * of allowed senders. Only a test email that arrives proves it works;
+   * `verified` says whether one has since the sender was last changed.
+   */
+  | {
+      state: "smtp";
+      host: string;
+      senderAddress: string;
+      verified: boolean;
+    }
   | { state: "error"; message: string; senderAddress: string };
 
 /** The parts of the Resend SDK used here. Replaced by a fake in tests. */
@@ -400,6 +412,37 @@ async function inspectEmail({
             onVercel: readEnv(env, "VERCEL") === "1",
             state: "capture_refused",
           },
+    };
+  }
+
+  if (!domainsClient && resolveEmailDriver(env) === "smtp") {
+    let host: string;
+
+    try {
+      host = readSmtpSettings(env).host;
+    } catch {
+      return {
+        client: null,
+        domainId: null,
+        markReady: noop,
+        status: { onVercel: false, state: "missing_key" },
+      };
+    }
+
+    const resolvedSettings = settings ?? (await getSettings(env));
+
+    return {
+      client: null,
+      domainId: null,
+      markReady: noop,
+      status: {
+        host,
+        senderAddress: extractEmailAddress(
+          buildEmailAddresses(resolvedSettings).senderAddress,
+        ),
+        state: "smtp",
+        verified: resolvedSettings.emailReadyAt !== null,
+      },
     };
   }
 

@@ -729,3 +729,33 @@ test("RESEND_REGION picks a known Resend region and ignores anything else", () =
   assert.deepEqual(resendRegionOption({ RESEND_REGION: "mars-1" }), {});
   assert.deepEqual(resendRegionOption({}), {});
 });
+
+test("SMTP: the status names the server and waits for a test email", async () => {
+  const smtpEnv = { SMTP_HOST: "smtp.example.test" };
+
+  assert.deepEqual(
+    await getEmailStatus({
+      env: smtpEnv,
+      settings: resolveSettings(stored, smtpEnv),
+    }),
+    {
+      host: "smtp.example.test",
+      senderAddress: "sign@acme.com",
+      state: "smtp",
+      verified: false,
+    },
+  );
+
+  const tested = resolveSettings(
+    { ...stored, emailReadyAt: 1_800_000_100 },
+    smtpEnv,
+  );
+
+  assert.deepEqual(await getEmailStatus({ env: smtpEnv, settings: tested }), {
+    host: "smtp.example.test",
+    senderAddress: "sign@acme.com",
+    state: "smtp",
+    verified: true,
+  });
+  assert.equal(emailNeedsAttention(tested, smtpEnv), false);
+});
