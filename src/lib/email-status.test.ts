@@ -9,6 +9,7 @@ import {
   resendRegionOption,
   type ResendDomainsClient,
 } from "./email-status.ts";
+import { describeSmtpRoute, readSmtpSettings } from "./services/email-smtp.ts";
 import { resolveSettings, type AppSettings } from "./settings.ts";
 
 const stored: AppSettings = {
@@ -16,6 +17,7 @@ const stored: AppSettings = {
   brandColor: null,
   consentDisclosure: null,
   emailReadyAt: null,
+  emailReadyVia: null,
   logoVersion: null,
   organizationName: "Acme Corp",
   part11Mode: false,
@@ -731,7 +733,8 @@ test("RESEND_REGION picks a known Resend region and ignores anything else", () =
 });
 
 test("SMTP: the status names the server and waits for a test email", async () => {
-  const smtpEnv = { SMTP_HOST: "smtp.example.test" };
+  const smtpEnv = { SMTP_HOST: "smtp.example.test", SMTP_USERNAME: "app" };
+  const route = describeSmtpRoute(readSmtpSettings(smtpEnv), "sign@acme.com");
 
   assert.deepEqual(
     await getEmailStatus({
@@ -747,7 +750,7 @@ test("SMTP: the status names the server and waits for a test email", async () =>
   );
 
   const tested = resolveSettings(
-    { ...stored, emailReadyAt: 1_800_000_100 },
+    { ...stored, emailReadyAt: 1_800_000_100, emailReadyVia: route },
     smtpEnv,
   );
 
@@ -758,4 +761,45 @@ test("SMTP: the status names the server and waits for a test email", async () =>
     verified: true,
   });
   assert.equal(emailNeedsAttention(tested, smtpEnv), false);
+});
+
+test("SMTP: a test email through another route does not count", async () => {
+  const smtpEnv = { SMTP_HOST: "smtp.example.test" };
+
+  // Left over from Resend: ready, but nothing says SMTP was ever tried.
+  const fromResend = resolveSettings(
+    { ...stored, emailReadyAt: 1_800_000_100, emailReadyVia: null },
+    smtpEnv,
+  );
+  const fromResendStatus = await getEmailStatus({
+    env: smtpEnv,
+    settings: fromResend,
+  });
+  assert.equal(fromResendStatus.state, "smtp");
+  assert.equal(
+    fromResendStatus.state === "smtp" && fromResendStatus.verified,
+    false,
+  );
+  assert.equal(emailNeedsAttention(fromResend, smtpEnv), true);
+
+  // Tested through one server, then moved to another.
+  const oldRoute = describeSmtpRoute(
+    readSmtpSettings({ SMTP_HOST: "old.example.test" }),
+    "sign@acme.com",
+  );
+  const moved = resolveSettings(
+    { ...stored, emailReadyAt: 1_800_000_100, emailReadyVia: oldRoute },
+    smtpEnv,
+  );
+  assert.equal(emailNeedsAttention(moved, smtpEnv), true);
+});
+
+test("SMTP: a missing SMTP_HOST names the variable, not Resend", async () => {
+  assert.deepEqual(
+    await getEmailStatus({
+      env: { EMAIL_DRIVER: "smtp" },
+      settings: resolveSettings(stored, { EMAIL_DRIVER: "smtp" }),
+    }),
+    { missing: ["SMTP_HOST"], state: "smtp_incomplete" },
+  );
 });

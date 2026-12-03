@@ -329,3 +329,14 @@ test("an install that sends through SMTP does not name Resend", () => {
     undefined,
   );
 });
+
+test("a Vercel install that sends through SMTP does not name Resend", () => {
+  const text = buildSignerPrivacyProcessorsText("Acme Documents", {
+    email: "smtp",
+    hosting: "vercel",
+    storage: "blob",
+  });
+
+  assert.match(text, /its email provider/);
+  assert.doesNotMatch(text, /Resend/);
+});

@@ -406,6 +406,6 @@ Setting `SMTP_HOST` is enough to choose the driver; `EMAIL_DRIVER=smtp` makes it
 The server, not the app, decides which sender addresses it accepts, and the app cannot add or check a domain there. So:
 
 - fix the sender with `EMAIL_FROM` (or `RESEND_FROM_EMAIL`) to an address the server allows, and set up SPF, DKIM and DMARC for its domain with your mail provider;
-- under Settings, Organization, Email setup, send yourself a test email. Email counts as working once one arrives.
+- under Settings, Organization, Email setup, send yourself a test email. Email counts as working once one arrives, and only for the server, login and sender it went through: change any of them and the page asks for a new test.
 
 A message the server turns away for now (a 4xx reply, such as a rate limit) is tried again up to three times, a few seconds apart. Batches go out one message at a time. Many providers limit how many messages a minute they take, so check that before a large bulk send. SMTP has no idempotency of its own: a message sent twice for the same reason carries the same Message-ID, so mail clients can drop the copy.

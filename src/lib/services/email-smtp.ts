@@ -55,6 +55,38 @@ export function readSmtpSettings(env: EnvSource = process.env): SmtpSettings {
   };
 }
 
+/**
+ * Names the route a message takes: server, port, login and sender. A test
+ * email that got through vouches for this route only, so a change to any of
+ * it asks for a new one. The password is left out; a wrong one fails the
+ * next send loudly instead of slipping through.
+ */
+export function describeSmtpRoute(
+  settings: SmtpSettings,
+  senderAddress: string,
+): string {
+  return [
+    "smtp",
+    settings.host.toLowerCase(),
+    String(settings.port),
+    settings.secure ? "tls" : "starttls",
+    settings.username ?? "",
+    senderAddress.toLowerCase(),
+  ].join("|");
+}
+
+/** The route of the current SMTP setup, or null when it is not SMTP or incomplete. */
+export function currentSmtpRoute(
+  env: EnvSource,
+  senderAddress: string,
+): string | null {
+  try {
+    return describeSmtpRoute(readSmtpSettings(env), senderAddress);
+  } catch {
+    return null;
+  }
+}
+
 function createTransport(settings: SmtpSettings): SmtpTransport {
   return nodemailer.createTransport({
     auth: settings.username
