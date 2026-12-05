@@ -391,6 +391,16 @@ export function createLazyEmailService(
   const resolve = () => (service ??= create());
 
   return {
+    // The driver's attachment limit, read through to the real service. Left
+    // undefined while no provider is set up, so that reading it never fails
+    // where the send itself would report the missing setting.
+    get maxAttachmentBytes() {
+      try {
+        return resolve().maxAttachmentBytes;
+      } catch {
+        return undefined;
+      }
+    },
     send: async (message, options) => resolve().send(message, options),
     sendBatch: async (messages, options) =>
       resolve().sendBatch(messages, options),
