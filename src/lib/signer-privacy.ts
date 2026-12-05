@@ -1,6 +1,5 @@
 import { buildPublicSupportLink, type PublicSupportLink } from "./legal.ts";
 import {
-  hasAzureStorageConfig,
   hasBlobCredentials,
   resolveStorageDriver,
   type StorageDriver,
@@ -59,10 +58,6 @@ function resolveStorageForNotice(
   } catch {
     // An unrecognized STORAGE_DRIVER should not stop the privacy notice from
     // rendering; fall back to the same detection rule as driver.ts.
-    if (hasAzureStorageConfig(env)) {
-      return "azure";
-    }
-
     return hasBlobCredentials(env) || onVercel ? "blob" : "local";
   }
 }

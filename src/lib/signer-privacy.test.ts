@@ -310,6 +310,7 @@ test("buildSignerPrivacyNotice formats retention and support contact from settin
 test("an Azure Blob Storage install names Azure storage, not Vercel Blob", () => {
   const env = {
     AZURE_STORAGE_ACCOUNT_URL: "https://acct.blob.core.windows.net",
+    STORAGE_DRIVER: "azure",
   };
   const deployment = resolveSignerPrivacyDeployment(env);
 

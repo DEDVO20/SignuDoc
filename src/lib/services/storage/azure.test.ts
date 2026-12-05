@@ -6,6 +6,7 @@ import { ServiceConfigurationError } from "../service-config.ts";
 import {
   type AzureContainerClient,
   createAzureStorageService,
+  getAzureContainerClient,
 } from "./azure.ts";
 import { resolveStorageDriver, supportsDirectUploads } from "./driver.ts";
 import { StorageObjectNotFoundError } from "./types.ts";
@@ -84,13 +85,7 @@ function createFakeContainer() {
   return { blobs, container, uploads };
 }
 
-test("STORAGE_DRIVER resolves to azure once an account is configured", () => {
-  assert.equal(
-    resolveStorageDriver({
-      AZURE_STORAGE_ACCOUNT_URL: "https://acct.blob.core.windows.net",
-    }),
-    "azure",
-  );
+test("STORAGE_DRIVER=azure picks Azure Blob Storage", () => {
   assert.equal(resolveStorageDriver({ STORAGE_DRIVER: "azure" }), "azure");
   assert.equal(
     supportsDirectUploads({ STORAGE_DRIVER: "azure" }),
@@ -99,14 +94,21 @@ test("STORAGE_DRIVER resolves to azure once an account is configured", () => {
   );
 });
 
-test("an explicit STORAGE_DRIVER wins over a configured Azure account", () => {
+test("Azure settings alone never switch the store", () => {
+  const azure = {
+    AZURE_STORAGE_ACCOUNT_URL: "https://acct.blob.core.windows.net",
+    AZURE_STORAGE_CONNECTION_STRING: "UseDevelopmentStorage=true",
+  };
+
+  assert.equal(resolveStorageDriver(azure), "local");
   assert.equal(
     resolveStorageDriver({
-      AZURE_STORAGE_ACCOUNT_URL: "https://acct.blob.core.windows.net",
-      STORAGE_DRIVER: "local",
+      ...azure,
+      BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x",
     }),
-    "local",
+    "blob",
   );
+  assert.equal(resolveStorageDriver({ ...azure, VERCEL: "1" }), "blob");
 });
 
 test("the Azure driver names the missing setting", () => {
@@ -266,4 +268,52 @@ test("a conflict is only taken as 'already stored' when the blob exists", async 
       }),
     /status 409/,
   );
+});
+
+test("a missing container is reported as a setup mistake, not a missing file", async () => {
+  const containerMissing = Object.assign(new Error("ContainerNotFound"), {
+    details: { errorCode: "ContainerNotFound" },
+    statusCode: 404,
+  });
+  const failing = {
+    containerName: "signudco",
+    getBlockBlobClient: () => ({
+      async download() {
+        throw containerMissing;
+      },
+      async getProperties() {
+        throw containerMissing;
+      },
+    }),
+  } as unknown as AzureContainerClient;
+  const storage = createAzureStorageService({ client: failing, env: {} });
+
+  await assert.rejects(
+    () => storage.headObject("a.pdf"),
+    /container "signudco" does not exist/,
+  );
+  await assert.rejects(
+    () => storage.getObject("a.pdf"),
+    /container "signudco" does not exist/,
+  );
+});
+
+test("one container client is kept per configuration", async () => {
+  // Azurite's well-known development connection string; nothing is sent.
+  const env = {
+    AZURE_STORAGE_CONNECTION_STRING: "UseDevelopmentStorage=true",
+  };
+
+  const first = await getAzureContainerClient(env);
+
+  assert.equal(await getAzureContainerClient({ ...env }), first);
+  assert.equal(first.containerName, "signudoc");
+
+  const other = await getAzureContainerClient({
+    ...env,
+    AZURE_STORAGE_CONTAINER: "other",
+  });
+
+  assert.notEqual(other, first);
+  assert.equal(other.containerName, "other");
 });

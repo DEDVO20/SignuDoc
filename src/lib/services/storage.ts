@@ -15,7 +15,6 @@ export {
 } from "./storage/types.ts";
 
 export {
-  hasAzureStorageConfig,
   hasBlobCredentials,
   resolveStorageDriver,
   supportsDirectUploads,
