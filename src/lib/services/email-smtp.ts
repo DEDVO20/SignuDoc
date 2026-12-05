@@ -17,11 +17,15 @@ import { assertServiceConfig } from "./service-config.ts";
 // decides which sender addresses are allowed: the domain has to be verified
 // there, and the sender is best fixed with EMAIL_FROM.
 //
-//   SMTP_HOST      the server (required)
-//   SMTP_PORT      587 by default
-//   SMTP_SECURE    "true" for implicit TLS (port 465); otherwise STARTTLS is
-//                  required
-//   SMTP_USERNAME  and SMTP_PASSWORD, when the server wants a login
+//   SMTP_HOST               the server (required)
+//   SMTP_PORT               587 by default, 465 with SMTP_SECURE=true
+//   SMTP_SECURE             "true" for implicit TLS; otherwise STARTTLS is
+//                           required
+//   SMTP_USERNAME           and SMTP_PASSWORD, when the server wants a login
+//   SMTP_MAX_MESSAGE_BYTES  the largest message the server takes, 10 MB by
+//                           default (Azure Communication Services' limit).
+//                           Completed copies that would not fit go out with
+//                           download links instead of attachments.
 
 export const SMTP_ENV_KEYS = ["SMTP_HOST"] as const;
 
@@ -29,28 +33,58 @@ export const SMTP_ENV_KEYS = ["SMTP_HOST"] as const;
 const TRANSIENT_RETRIES = 3;
 const TRANSIENT_WAIT_MS = 2_000;
 
+/** Fail fast on a wrong host or port instead of holding the request. */
+const CONNECTION_TIMEOUT_MS = 10_000;
+const GREETING_TIMEOUT_MS = 10_000;
+const SOCKET_TIMEOUT_MS = 60_000;
+
+const DEFAULT_MAX_MESSAGE_BYTES = 10 * 1024 * 1024;
+/** Room for headers, the text and HTML bodies and MIME boundaries. */
+const MESSAGE_OVERHEAD_BYTES = 256 * 1024;
+/**
+ * Base64 makes attachments a third larger, and its 76-character lines add
+ * a line break each.
+ */
+const BASE64_GROWTH = (4 / 3) * (78 / 76);
+
 /** The part of nodemailer's transport used here. Replaced by a fake in tests. */
 export type SmtpTransport = Pick<Transporter, "sendMail">;
 
 export type SmtpSettings = {
   host: string;
+  maxMessageBytes: number;
   password?: string;
   port: number;
   secure: boolean;
   username?: string;
 };
 
+/** The largest message the SMTP server takes (SMTP_MAX_MESSAGE_BYTES). */
+export function readSmtpMaxMessageBytes(env: EnvSource = process.env): number {
+  const value = Number.parseInt(
+    readEnv(env, "SMTP_MAX_MESSAGE_BYTES") ?? "",
+    10,
+  );
+
+  return Number.isFinite(value) && value > 0
+    ? value
+    : DEFAULT_MAX_MESSAGE_BYTES;
+}
+
 export function readSmtpSettings(env: EnvSource = process.env): SmtpSettings {
   assertServiceConfig("email", SMTP_ENV_KEYS, env);
 
   const port = Number.parseInt(readEnv(env, "SMTP_PORT") ?? "", 10);
-  const secure = readEnv(env, "SMTP_SECURE")?.toLowerCase();
+  const secureValue = readEnv(env, "SMTP_SECURE")?.toLowerCase();
+  const secure = secureValue === "1" || secureValue === "true";
 
   return {
     host: readEnv(env, "SMTP_HOST")!,
+    maxMessageBytes: readSmtpMaxMessageBytes(env),
     password: readEnv(env, "SMTP_PASSWORD"),
-    port: Number.isFinite(port) && port > 0 ? port : 587,
-    secure: secure === "1" || secure === "true",
+    // Implicit TLS on the STARTTLS port fails with a confusing error.
+    port: Number.isFinite(port) && port > 0 ? port : secure ? 465 : 587,
+    secure,
     username: readEnv(env, "SMTP_USERNAME"),
   };
 }
@@ -87,19 +121,34 @@ export function currentSmtpRoute(
   }
 }
 
-function createTransport(settings: SmtpSettings): SmtpTransport {
-  return nodemailer.createTransport({
+/**
+ * How many bytes of attachments fit into a message of the server's size
+ * limit once they are base64 encoded next to the rest of the message.
+ */
+export function smtpAttachmentBudget(maxMessageBytes: number): number {
+  return Math.max(
+    0,
+    Math.floor((maxMessageBytes - MESSAGE_OVERHEAD_BYTES) / BASE64_GROWTH),
+  );
+}
+
+/** The nodemailer transport options for these settings. */
+export function smtpTransportOptions(settings: SmtpSettings) {
+  return {
     auth: settings.username
       ? { pass: settings.password ?? "", user: settings.username }
       : undefined,
+    connectionTimeout: CONNECTION_TIMEOUT_MS,
+    greetingTimeout: GREETING_TIMEOUT_MS,
     host: settings.host,
     port: settings.port,
     // Without implicit TLS, the connection must still be upgraded: mail
     // carries signing links and must never cross the network in the clear.
     requireTLS: !settings.secure,
     secure: settings.secure,
-    tls: { minVersion: "TLSv1.2" },
-  });
+    socketTimeout: SOCKET_TIMEOUT_MS,
+    tls: { minVersion: "TLSv1.2" as const },
+  };
 }
 
 /**
@@ -147,7 +196,9 @@ export function createSmtpEmailService({
   transport,
   wait = waitFor,
 }: CreateSmtpEmailServiceOptions): EmailService {
-  const client = transport ?? createTransport(readSmtpSettings(env));
+  const client =
+    transport ??
+    nodemailer.createTransport(smtpTransportOptions(readSmtpSettings(env)));
 
   async function send(
     message: TransactionalEmailMessage,
@@ -156,7 +207,12 @@ export function createSmtpEmailService({
     const config = await resolveAddresses();
     const mail = {
       attachments: message.attachments?.map((attachment) => ({
-        content: Buffer.from(attachment.content),
+        // A view on the same bytes: the PDF is not copied per recipient.
+        content: Buffer.from(
+          attachment.content.buffer,
+          attachment.content.byteOffset,
+          attachment.content.byteLength,
+        ),
         contentType: attachment.contentType,
         filename: attachment.filename,
       })),
@@ -171,7 +227,8 @@ export function createSmtpEmailService({
       replyTo: message.replyTo ?? config.supportAddress ?? undefined,
       subject: message.subject,
       text: message.textBody,
-      to: message.to,
+      // One address, never parsed as a list.
+      to: { address: message.to, name: "" },
     };
 
     for (let attempt = 0; ; attempt += 1) {
@@ -196,6 +253,7 @@ export function createSmtpEmailService({
   }
 
   return {
+    maxAttachmentBytes: smtpAttachmentBudget(readSmtpMaxMessageBytes(env)),
     send,
     async sendBatch(messages, options) {
       const results: EmailDeliveryResult[] = [];

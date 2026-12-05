@@ -39,16 +39,18 @@ export type EmailAttachment = {
 /**
  * Resend accepts up to 40 MB per message once attachments are base64
  * encoded, which makes them a third larger. Above this the message goes out
- * with links only.
+ * with links only. A driver with a smaller limit says so through
+ * EmailService.maxAttachmentBytes.
  */
 export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 
 export function fitsAsAttachments(
   attachments: readonly EmailAttachment[],
+  maxBytes: number = MAX_ATTACHMENT_BYTES,
 ): boolean {
   return (
     attachments.reduce((total, item) => total + item.content.byteLength, 0) <=
-    MAX_ATTACHMENT_BYTES
+    maxBytes
   );
 }
 
@@ -186,6 +188,11 @@ function buildResendPayload(
 }
 
 export interface EmailService {
+  /**
+   * The most attachment bytes one message may carry, when the driver's limit
+   * is below MAX_ATTACHMENT_BYTES. Larger copies go out with links only.
+   */
+  readonly maxAttachmentBytes?: number;
   send(
     message: TransactionalEmailMessage,
     options?: EmailSendOptions,

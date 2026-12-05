@@ -153,7 +153,7 @@ const LATER_SETTINGS_COLUMNS = [
   ["require_two_factor"], // 20261117090000_sign_in_security
   ["session_idle_minutes", "session_max_hours"], // 20261117100000_session_controls
   ["consent_disclosure"], // 20261119130000_consent_disclosure
-  ["email_ready_via"], // 20261203120000_email_ready_via
+  ["email_ready_via"], // 20261203120100_email_ready_via
 ] as const;
 
 type LaterSettingsColumn = (typeof LATER_SETTINGS_COLUMNS)[number][number];
