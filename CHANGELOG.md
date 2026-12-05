@@ -8,6 +8,64 @@ release says when it does.
 
 ## [Unreleased]
 
+## [0.9.7] - 2026-12-04
+
+Two signers can share one email address, filled-in PDF forms keep their
+values in the signed copy, and the release SBOM lists every production
+package. Contributed by @ian-perservx, @untamed-jr and @andrewheberle. This
+release adds one database migration: see the end of this entry.
+
+### Sending and signing
+
+- Two signers of one envelope can share an email address, such as a couple
+  with one inbox, when their names differ. Each still gets their own signing
+  link, emailed code and fields, and the certificate names each of them.
+  Signers who share an address sign one after the other, never in the same
+  step of the signing order, so each gets their own invitation in turn. The
+  subjects of their invitations, reminders and emailed codes start with the
+  name of who each is for ("For Sam Lee: …"), and invitations and reminders
+  say the link is for that person only, so the two are not mixed up in the
+  one inbox. On the Add signers step a note says the address is shared and
+  recommends a different access code for each, given by phone (recommended,
+  not required). The same name at
+  the same address is still refused, and so is an address a copy recipient
+  has. The web app, templates, bulk send, correcting a signer after sending,
+  and the v1 API all follow the same rule; the API now matches each signer to
+  its `ref` by place in the list, not by email. Part 11 mode keeps one address
+  per signer, as each signs with their own account. Bulk send now tells
+  rows apart by each signer's name and address together, so two rows with
+  the same shared inbox and different people are both sent. (PR #307 by
+  @ian-perservx, issue #306.)
+
+### Fixed
+
+- A filled-in PDF form keeps its values in the signed copy. Some programs
+  that fill PDF forms save each field's appearance without `/Subtype /Form`.
+  Viewers forgive that on a live form, so it looks right while it is
+  prepared and signed, but once the form is flattened PDF readers skip
+  those appearances and most values came out blank. They are now labelled
+  as Form XObjects, and given a bounding box where they had none, just
+  before flattening (PR #300 by @untamed-jr).
+- The SBOM attached to each release lists every package a production
+  install puts on disk. `npm sbom --omit=dev` left out a production package
+  whenever a development package also depended on it, so the v0.9.5 SBOM
+  lacked zod and pg's protocol and type parsers (PR #304 by @andrewheberle).
+
+### Upgrading
+
+This release adds one non-breaking migration:
+
+- `20261203120000_shared_signer_email.sql` replaces the unique index on an
+  envelope's signer addresses (`idx_signers_envelope_email`) with one on the
+  address and the name together (`idx_signers_envelope_email_name`). Existing
+  envelopes already have one address per signer, so it cannot fail.
+
+On Vercel the production build applies the migration. On other hosts, run
+`npm run db:migrate` as on every deploy. No new settings.
+
+Thank you to @ian-perservx, @untamed-jr and @andrewheberle for their pull
+requests.
+
 ## [0.9.6] - 2026-12-02
 
 A date field that can stamp the time, a one-click Yes/No question, envelope
@@ -1126,6 +1184,7 @@ checked against the real services:
 
 SignuDoc is software, not legal advice. See the README's legal disclaimer.
 
+[0.9.7]: https://github.com/NYLLON-SOFTWARE/SignuDoc/releases/tag/v0.9.7
 [0.9.6]: https://github.com/NYLLON-SOFTWARE/SignuDoc/releases/tag/v0.9.6
 [0.9.5]: https://github.com/NYLLON-SOFTWARE/SignuDoc/releases/tag/v0.9.5
 [0.9.4]: https://github.com/NYLLON-SOFTWARE/SignuDoc/releases/tag/v0.9.4
