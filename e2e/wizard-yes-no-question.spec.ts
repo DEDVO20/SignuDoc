@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-import { finishOrdinarySigning } from "./support/finish-ordinary-signing";
 import { signInAsAdministrator } from "./support/admin-session";
 import { extractLink, waitForEmail } from "./support/outbox";
 import { writeSamplePdf } from "./support/sample-pdf";
@@ -104,6 +103,16 @@ test("a Yes/No question places two radio buttons, and the signer picks exactly o
 
     await signer.goto(extractLink(invitation.text, "/sign/"));
 
+    const consent = signer.getByRole("dialog", { name: "Before you sign" });
+
+    await consent
+      .getByRole("checkbox", {
+        name: "I agree to use electronic records and signatures",
+      })
+      .check();
+    await consent.getByRole("button", { name: "Agree and continue" }).click();
+    await expect(consent).toBeHidden();
+
     // The signature and the question; the two buttons are one question.
     await expect(signer.getByText("2 required remaining")).toBeVisible();
     await signer
@@ -127,7 +136,10 @@ test("a Yes/No question places two radio buttons, and the signer picks exactly o
     );
 
     await signer.getByRole("button", { name: "Finish" }).click();
-    await finishOrdinarySigning(signer);
+    await signer
+      .getByRole("dialog", { name: "Finish signing?" })
+      .getByRole("button", { name: "Finish signing" })
+      .click();
     await expect(signer).toHaveURL(/\/sign\/[^/]+\/done/);
     await context.close();
   });

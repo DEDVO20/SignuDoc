@@ -8,6 +8,22 @@ release says when it does.
 
 ## [Unreleased]
 
+### Sending and signing
+
+- An administrator can choose when signers agree to use electronic records
+  and signatures: before the document opens (the default, as before), or in
+  the Finish dialog after reading it. The Finish choice covers simple
+  signatures only; approvers, Part 11 envelopes and certificate signatures
+  still agree first. The signature is still refused until the agreement is
+  recorded. Under Settings, Organization, "When signers agree". Contributed
+  by @fortytwode (#310).
+
+### Upgrading
+
+- One database migration, `20261205120000_consent_at_finish.sql`, adds
+  `app_settings.consent_at_finish` (default false, so nothing changes until
+  an administrator chooses it).
+
 ## [0.9.7] - 2026-12-04
 
 Two signers can share one email address, filled-in PDF forms keep their

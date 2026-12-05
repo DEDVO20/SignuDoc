@@ -549,7 +549,10 @@ export function SigningLiveShell({
   // no fields, and Finish and Decline become Approve and Reject.
   const isApprover = record.signer.role === "approver";
   const needsConsent = consentedAt === null;
-  const consentAtFinish = !isApprover && !part11 && !providerSignature;
+  // The install chose to ask in the Finish dialog. Approvers, Part 11 and
+  // certificate signatures still agree before the document opens.
+  const consentAtFinish =
+    record.disclosure.atFinish && !isApprover && !part11 && !providerSignature;
   const needsConsentAtFinish = needsConsent && consentAtFinish;
   const isReauthReady =
     part11 === null ||
