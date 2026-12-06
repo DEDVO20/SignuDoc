@@ -438,8 +438,10 @@ export type CheckboxGroupProblem = {
 };
 
 /**
- * Judges the checkbox groups one by one against their rules, and returns
- * the first group with too few or too many boxes ticked, or null.
+ * Judges the checkbox groups against their rules, and returns a group with
+ * too many boxes ticked, else the first group with too few, or null. A group
+ * with too many comes first so the signer is told about it even while an
+ * earlier group still waits for an answer.
  */
 export function judgeCheckboxGroups<Field extends ChoiceField>(
   fields: readonly Field[],
@@ -476,24 +478,30 @@ export function judgeCheckboxGroups<Field extends ChoiceField>(
     groups.set(field.groupId, group);
   }
 
+  let tooFew: CheckboxGroupProblem | null = null;
+
   for (const [groupId, group] of groups) {
     const { max, min } = selectionBounds(
       group.selectionRule,
       group.selectionCount,
       group.size,
     );
+    const problem = {
+      groupId,
+      selectionCount: group.selectionCount,
+      selectionRule: group.selectionRule,
+    };
 
-    if (group.checked > max || group.checked < min) {
-      return {
-        groupId,
-        kind: group.checked > max ? "too_many" : "too_few",
-        selectionCount: group.selectionCount,
-        selectionRule: group.selectionRule,
-      };
+    if (group.checked > max) {
+      return { ...problem, kind: "too_many" };
+    }
+
+    if (group.checked < min) {
+      tooFew ??= { ...problem, kind: "too_few" };
     }
   }
 
-  return null;
+  return tooFew;
 }
 
 /** What a signer is told about a checkbox group they have not answered right. */

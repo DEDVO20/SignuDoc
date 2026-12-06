@@ -393,6 +393,8 @@ test("checkbox groups are judged a group at a time, against their rules", () => 
     selectionRule: "at_most",
   });
   assert.equal(judge(["a1", "c1"])?.groupId, "c");
+  // An overfilled group is reported even while an earlier one is unanswered.
+  assert.equal(judge(["b1", "b2", "c1", "c2"])?.kind, "too_many");
 
   const exact = [
     box("x1", "x", "exactly", 2),
