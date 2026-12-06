@@ -8,6 +8,14 @@ release says when it does.
 
 ## [Unreleased]
 
+### Fixed
+
+- A failed test email in Settings shows the mail provider's reason again when
+  SignuDoc runs behind a reverse proxy such as Cloudflare. The failure was
+  answered with HTTP 502, which such a proxy replaces with its own error page,
+  so the page could only say "Something went wrong". It is now answered with
+  200, and the outcome is in the response as before.
+
 ## [0.9.8] - 2026-12-06
 
 A sender who is also a signer can sign straight after sending, an
