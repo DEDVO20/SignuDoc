@@ -8,6 +8,15 @@ release says when it does.
 
 ## [Unreleased]
 
+### Fixed
+
+- Thai text is drawn correctly in finished PDFs, typed signatures, digital IDs
+  and the Certificate of Completion. Noto Sans Thai is bundled, and its tone
+  marks and vowels above and below the line are placed from the font's own
+  positioning rules, which the PDF library ignores (ที่, น้ำ and ปู่ were
+  overlapped or missing). Long words are cut between whole letters with their
+  marks, not between a letter and its mark.
+
 ## [0.9.8] - 2026-12-06
 
 A sender who is also a signer can sign straight after sending, an
