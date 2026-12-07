@@ -348,3 +348,38 @@ test("a Vercel install that sends through SMTP does not name Resend", () => {
   assert.match(text, /its email provider/);
   assert.doesNotMatch(text, /Resend/);
 });
+
+test("an Azure Blob Storage install names Azure storage, not Vercel Blob", () => {
+  const env = {
+    AZURE_STORAGE_ACCOUNT_URL: "https://acct.blob.core.windows.net",
+    STORAGE_DRIVER: "azure",
+  };
+  const deployment = resolveSignerPrivacyDeployment(env);
+
+  assert.deepEqual(deployment, { hosting: "self-hosted", storage: "azure" });
+
+  const text = buildSignerPrivacyProcessorsText("Acme Documents", deployment);
+
+  assert.match(text, /Microsoft Azure storage/);
+  assert.doesNotMatch(text, /Vercel/);
+});
+
+test("an Azure install that sends through SMTP names neither Resend nor Vercel", () => {
+  const deployment = resolveSignerPrivacyDeployment({
+    AZURE_STORAGE_ACCOUNT_URL: "https://acct.blob.core.windows.net",
+    SMTP_HOST: "smtp.example.test",
+    STORAGE_DRIVER: "azure",
+  });
+
+  assert.deepEqual(deployment, {
+    email: "smtp",
+    hosting: "self-hosted",
+    storage: "azure",
+  });
+
+  const text = buildSignerPrivacyProcessorsText("Acme Documents", deployment);
+
+  assert.match(text, /Microsoft Azure storage/);
+  assert.match(text, /its email provider/);
+  assert.doesNotMatch(text, /Resend|Vercel/);
+});

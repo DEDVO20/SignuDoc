@@ -8,6 +8,15 @@ release says when it does.
 
 ## [Unreleased]
 
+### Added
+
+- Checkboxes can be grouped, with a rule for how many of a group's boxes the
+  signer ticks: at least, at most or exactly a number of them, or all of
+  them (#318). In the field editor, a checkbox's "Add a box to make a group"
+  starts one. The signing page shows each group's rule and keeps Finish off
+  until it is met, and signing checks it again on the server. The API takes
+  the rule as `selectionRule` and `selectionCount` on each box of a group.
+
 ### Fixed
 
 - The document seal works when the organization or product name is not Latin
@@ -23,7 +32,10 @@ release says when it does.
   marks and vowels above and below the line are placed from the font's own
   positioning rules, which the PDF library ignores (ที่, น้ำ and ปู่ were
   overlapped or missing). Long words are cut between whole letters with their
-  marks, not between a letter and its mark.
+  marks, not between a letter and its mark. The same fonts now show Thai in the
+  web pages, and a typed signature on screen uses the font the PDF uses (Great
+  Vibes, then Noto Sans, then Noto Sans Thai). The pages get small WOFF2 copies
+  of these fonts, and a browser fetches one only when the text uses its letters.
 - A failed test email in Settings shows the mail provider's reason again when
   SignuDoc runs behind a reverse proxy such as Cloudflare. The failure was
   answered with HTTP 502, which such a proxy replaces with its own error page,
