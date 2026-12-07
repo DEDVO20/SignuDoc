@@ -2,10 +2,14 @@
 // apart from the React component so every account kind (password-only,
 // SSO-only, and accounts with both) can be tested without a browser.
 
+import type { SignerLanguage } from "./signer-language.ts";
+import { signingMessage } from "./signing-messages.ts";
+
 export type TwoFactorPanelInput = {
   enabled: boolean;
   /** Whether the account has a password stored here (credential account). */
   hasPassword: boolean;
+  language?: SignerLanguage;
   productName: string;
   /** Whether the organization requires two-step sign-in for password accounts. */
   required: boolean;
@@ -55,20 +59,25 @@ function formatSsoProviderQualifier(
 export function describeTwoFactorPanel({
   enabled,
   hasPassword,
+  language = "en",
   productName,
   required,
   ssoProviderName,
 }: TwoFactorPanelInput): TwoFactorPanelView {
+  const t = signingMessage.bind(null, language);
   if (!hasPassword) {
     const providerQualifier = formatSsoProviderQualifier(ssoProviderName);
     const requirementNote = required
-      ? " The organization's two-step sign-in requirement applies only to accounts with a password, so it does not apply to this account."
+      ? t(" The organization's two-step sign-in requirement applies only to accounts with a password, so it does not apply to this account.")
       : "";
 
     return {
       canDisable: false,
       canManage: false,
-      description: `This account signs in with single sign-on${providerQualifier} and has no ${productName} password. Two-step sign-in is managed by your identity provider instead of here.${requirementNote}`,
+      description: t(
+        "This account signs in with single sign-on{provider} and has no {product} password. Two-step sign-in is managed by your identity provider instead of here.",
+        { provider: providerQualifier, product: productName },
+      ) + requirementNote,
       mode: "sso-only",
       statusLabel: "Managed by identity provider",
       statusTone: "neutral",
@@ -78,7 +87,10 @@ export function describeTwoFactorPanel({
   return {
     canDisable: enabled && !required,
     canManage: true,
-    description: `After your password, ${productName} asks for a 6-digit code from an authenticator app on your phone, such as 1Password, Google Authenticator or Microsoft Authenticator. Someone who learns your password still cannot sign in.${required ? " Your organization requires it." : ""}`,
+    description: t(
+      "After your password, {product} asks for a 6-digit code from an authenticator app on your phone, such as 1Password, Google Authenticator or Microsoft Authenticator. Someone who learns your password still cannot sign in.",
+      { product: productName },
+    ) + (required ? t(" Your organization requires it.") : ""),
     mode: "password",
     statusLabel: enabled ? "On" : "Off",
     statusTone: enabled ? "success" : "neutral",

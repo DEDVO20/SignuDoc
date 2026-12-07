@@ -1,5 +1,8 @@
 "use client";
 
+import { useSigningLanguage, useSigningMessages } from "@/components/signing/signing-language-provider";
+import { signingErrorMessage } from "@/lib/signing-messages";
+
 import { useRef, useState, type ChangeEvent } from "react";
 
 import {
@@ -478,6 +481,8 @@ function SignerCard({
   onRemove: () => void;
   signer: ShellSigner;
 }) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const keepsSavedCode = signer.hasAccessCode && !signer.removeAccessCode;
   const checkChoice = signerCheckChoice(signer);
   const choosePatch = (choice: SignerCheckChoice): Partial<SignerChecks> =>
@@ -496,19 +501,19 @@ function SignerCard({
   const palette = getSignerPalette(index);
   const order = index + 1;
   const together = index > 0 && signer.withPrevious && !part11Mode;
-  const previous = previousStepLabel ?? `Signer ${String(order - 1)}`;
+  const previous = previousStepLabel ?? t("Signer {order}", { order: order - 1 });
   const finishes = previous.includes(" and ") ? "finish" : "finishes";
   let routeLabel: string;
 
   if (step === 1) {
     routeLabel =
       stepSize > 1
-        ? "Receives the invitation immediately after send, and signs at the same time as the others in step 1."
-        : "Receives the invitation immediately after send.";
+        ? t("Receives the invitation immediately after send, and signs at the same time as the others in step 1.")
+        : t("Receives the invitation immediately after send.");
   } else if (together) {
-    routeLabel = `Signs at the same time as Signer ${String(order - 1)}, once ${previous} ${finishes}.`;
+    routeLabel = t("Signs at the same time as Signer {order}, once {previous} {finishes}.", { order: order - 1, previous, finishes });
   } else {
-    routeLabel = `Receives the document after ${previous} ${finishes}.`;
+    routeLabel = t("Receives the document after {previous} {finishes}.", { previous, finishes });
   }
 
   return (
@@ -528,9 +533,9 @@ function SignerCard({
                 className="size-2 rounded-full"
                 style={{ backgroundColor: palette.color }}
               />
-              Signer {order}
-              {signer.role === "approver" && !part11Mode ? " · Approver" : ""}
-              {showStep ? ` · Step ${String(step)}` : ""}
+              {t("Signer {order}", { order })}
+              {signer.role === "approver" && !part11Mode ? ` · ${t("Approver")}` : ""}
+              {showStep ? ` · ${t("Step {step}", { step })}` : ""}
             </span>
             <p className="text-[0.8125rem] leading-5 text-(--secondary)">
               {routeLabel}
@@ -538,7 +543,7 @@ function SignerCard({
             {!part11Mode ? (
               <label className="flex items-center gap-2 text-[0.8125rem] font-semibold text-(--secondary)">
                 <select
-                  aria-label={`Signer ${order} role`}
+                  aria-label={t("Signer {order} role", { order })}
                   className="field-input min-h-9 py-1"
                   disabled={disabled}
                   onChange={(event: ChangeEvent<HTMLSelectElement>) =>
@@ -548,9 +553,9 @@ function SignerCard({
                   }
                   value={signer.role}
                 >
-                  <option value="signer">Signs the document</option>
+                  <option value="signer">{t("Signs the document")}</option>
                   <option value="approver">
-                    Approves or rejects it (no fields)
+                    {t("Approves or rejects it (no fields)")}
                   </option>
                 </select>
               </label>
@@ -566,40 +571,40 @@ function SignerCard({
                   }
                   type="checkbox"
                 />
-                Sign at the same time as Signer {order - 1}
+                {t("Sign at the same time as Signer {order}", { order: order - 1 })}
               </label>
             ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
-              aria-label={`Move signer ${order} earlier`}
+              aria-label={t("Move signer {order} earlier", { order })}
               className="btn-quiet"
               disabled={disabled || !canMoveEarlier}
               onClick={() => onMove("earlier")}
               type="button"
             >
               <ChevronLeftIcon aria-hidden="true" className="-ml-1 size-4" />
-              Earlier
+              {t("Earlier")}
             </button>
             <button
-              aria-label={`Move signer ${order} later`}
+              aria-label={t("Move signer {order} later", { order })}
               className="btn-quiet"
               disabled={disabled || !canMoveLater}
               onClick={() => onMove("later")}
               type="button"
             >
-              Later
+              {t("Later")}
               <ChevronRightIcon aria-hidden="true" className="-mr-1 size-4" />
             </button>
             <button
-              aria-label={`Remove signer ${order}`}
+              aria-label={t("Remove signer {order}", { order })}
               className="btn-quiet btn-quiet-danger"
               disabled={disabled || !canRemove}
               onClick={onRemove}
               type="button"
             >
-              Remove
+              {t("Remove")}
             </button>
           </div>
         </div>
@@ -607,11 +612,11 @@ function SignerCard({
         <div className="grid gap-x-4 gap-y-1 md:grid-cols-2">
           <label className="grid auto-rows-min gap-1.5">
             <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-              Name
+              {t("Name")}
             </span>
             <input
               aria-invalid={nameError ? true : undefined}
-              aria-label={`Signer ${order} name`}
+              aria-label={t("Signer {order} name", { order })}
               className="field-input"
               disabled={disabled}
               onChange={(event: ChangeEvent<HTMLInputElement>) =>
@@ -629,17 +634,17 @@ function SignerCard({
               }`}
               role={nameError ? "alert" : undefined}
             >
-              {nameError ?? " "}
+              {signingErrorMessage(language, nameError ?? " ")}
             </span>
           </label>
 
           <label className="grid auto-rows-min gap-1.5">
             <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-              Email
+              {t("Email")}
             </span>
             <input
               aria-invalid={emailError ? true : undefined}
-              aria-label={`Signer ${order} email`}
+              aria-label={t("Signer {order} email", { order })}
               className="field-input"
               disabled={disabled}
               onChange={(event: ChangeEvent<HTMLInputElement>) =>
@@ -661,7 +666,7 @@ function SignerCard({
               }`}
               role={emailError ? "alert" : undefined}
             >
-              {emailError ?? emailNote ?? " "}
+              {signingErrorMessage(language, emailError ?? emailNote ?? " ")}
             </span>
           </label>
         </div>
@@ -669,17 +674,16 @@ function SignerCard({
         {part11Mode ? (
           <label className="grid gap-2 rounded-2xl bg-white p-4 text-sm text-(--fg) sm:p-5">
             <span className="font-bold text-(--fg)">
-              What this signature means
+              {t("What this signature means")}
             </span>
             <span className="text-[0.8125rem] leading-5 text-(--secondary)">
-              Part 11 mode is on. The meaning is printed beside the signature
-              with the signer&apos;s name and the time. The signer needs an
-              account here with a confirmed email address, and an administrator
-              must have confirmed who they are.
+              {t(
+                "Part 11 mode is on. The meaning is printed beside the signature with the signer's name and the time. The signer needs an account here with a confirmed email address, and an administrator must have confirmed who they are.",
+              )}
             </span>
             <select
               aria-invalid={!signer.signatureMeaning ? true : undefined}
-              aria-label={`Signer ${order} signature meaning`}
+              aria-label={t("Signer {order} signature meaning", { order })}
               className="field-input"
               disabled={disabled}
               onChange={(event: ChangeEvent<HTMLSelectElement>) =>
@@ -693,7 +697,7 @@ function SignerCard({
               }
               value={signer.signatureMeaning ?? ""}
             >
-              <option value="">Choose a meaning</option>
+              <option value="">{t("Choose a meaning")}</option>
               {signatureMeanings.map((meaning) => (
                 <option key={meaning} value={meaning}>
                   {SIGNATURE_MEANING_DETAILS[meaning].label}
@@ -709,26 +713,27 @@ function SignerCard({
         ) : null}
 
         <fieldset className="grid gap-3 rounded-2xl bg-white p-4 text-sm text-(--fg) sm:p-5">
-          <legend className="sr-only">Extra check before signing</legend>
+          <legend className="sr-only">{t("Extra check before signing")}</legend>
           <p className="font-bold text-(--fg)">
-            Extra check before signing{" "}
-            <span className="font-normal text-(--secondary)">(optional)</span>
+            {t("Extra check before signing")}{" "}
+            <span className="font-normal text-(--secondary)">{t("(optional)")}</span>
           </p>
           <p className="text-[0.8125rem] leading-5 text-(--secondary)">
-            By default anyone holding the emailed link can sign. Pick a check
-            when the signer&apos;s identity matters.
+            {t("By default anyone holding the emailed link can sign. Pick a check when the signer's identity matters.")}
           </p>
           {checkChoice === "both" ? (
             <p className="text-[0.8125rem] leading-5 text-(--secondary)">
-              This signer has both an emailed code and an access code, so they
-              must pass both. Picking one option below removes the other.
+              {t("This signer has both an emailed code and an access code, so they must pass both. Picking one option below removes the other.")}
             </p>
           ) : null}
           <div className="grid gap-2" role="radiogroup">
             {SIGNER_CHECK_CHOICES.map((choice) => (
               <label className="flex items-start gap-3" key={choice.value}>
                 <input
-                  aria-label={`Signer ${order} check: ${choice.label}`}
+                  aria-label={t("Signer {order} check: {label}", {
+                    order,
+                    label: signingErrorMessage(language, choice.label),
+                  })}
                   checked={checkChoice === choice.value}
                   className="mt-0.5 size-4.5 shrink-0 cursor-pointer accent-(--accent)"
                   disabled={disabled}
@@ -737,21 +742,21 @@ function SignerCard({
                   type="radio"
                   value={choice.value}
                 />
-                <span>{choice.label}</span>
+                <span>{signingErrorMessage(language, choice.label)}</span>
               </label>
             ))}
           </div>
           {signer.wantsAccessCode ? (
             <label className="grid gap-2">
               <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                Access code you will give them yourself, for example by phone
+                {t("Access code you will give them yourself, for example by phone")}
                 {keepsSavedCode
                   ? " (a code is set; type a new one to change it)"
                   : ""}
               </span>
               <input
                 aria-invalid={accessCodeError ? true : undefined}
-                aria-label={`Signer ${order} access code`}
+                aria-label={t("Signer {order} access code", { order })}
                 autoComplete="off"
                 className="field-input"
                 disabled={disabled}
@@ -760,7 +765,7 @@ function SignerCard({
                   onChecksChange({ accessCode: event.target.value })
                 }
                 placeholder={
-                  keepsSavedCode ? "••••••" : "At least 4 characters"
+                  keepsSavedCode ? "••••••" : t("At least 4 characters")
                 }
                 type="text"
                 value={signer.accessCode}
@@ -770,7 +775,7 @@ function SignerCard({
                   className="text-xs font-semibold text-(--danger)"
                   role="alert"
                 >
-                  {accessCodeError}
+                  {signingErrorMessage(language, accessCodeError)}
                 </span>
               ) : null}
             </label>
@@ -800,32 +805,34 @@ function CopyRecipientCard({
   onRemove: () => void;
   recipient: ShellCopyRecipient;
 }) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const position = index + 1;
 
   return (
     <li className="well p-4 sm:p-5">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <span className="pill pill-neutral">Copy {position}</span>
+          <span className="pill pill-neutral">{t("Copy {position}", { position })}</span>
           <button
-            aria-label={`Remove copy recipient ${position}`}
+            aria-label={t("Remove copy recipient {position}", { position })}
             className="btn-quiet btn-quiet-danger"
             disabled={disabled}
             onClick={onRemove}
             type="button"
           >
-            Remove
+            {t("Remove")}
           </button>
         </div>
 
         <div className="grid gap-x-4 gap-y-1 md:grid-cols-2">
           <label className="grid auto-rows-min gap-1.5">
             <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-              Name
+              {t("Name")}
             </span>
             <input
               aria-invalid={nameError ? true : undefined}
-              aria-label={`Copy recipient ${position} name`}
+              aria-label={t("Copy recipient {position} name", { position })}
               className="field-input"
               disabled={disabled}
               onBlur={() => onBlur("name")}
@@ -843,17 +850,17 @@ function CopyRecipientCard({
               }`}
               role={nameError ? "alert" : undefined}
             >
-              {nameError ?? " "}
+              {signingErrorMessage(language, nameError ?? " ")}
             </span>
           </label>
 
           <label className="grid auto-rows-min gap-1.5">
             <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-              Email
+              {t("Email")}
             </span>
             <input
               aria-invalid={emailError ? true : undefined}
-              aria-label={`Copy recipient ${position} email`}
+              aria-label={t("Copy recipient {position} email", { position })}
               className="field-input"
               disabled={disabled}
               onBlur={() => onBlur("email")}
@@ -871,7 +878,7 @@ function CopyRecipientCard({
               }`}
               role={emailError ? "alert" : undefined}
             >
-              {emailError ?? " "}
+              {signingErrorMessage(language, emailError ?? " ")}
             </span>
           </label>
         </div>
@@ -885,6 +892,8 @@ export function SignersShell({
   initialState,
   record,
 }: SignersShellProps) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const initialModel = buildInitialModel(record);
   const [signers, setSigners] = useState(initialModel.signers);
   const [copyRecipients, setCopyRecipients] = useState(
@@ -923,8 +932,13 @@ export function SignersShell({
     }
 
     return places.length === 1
-      ? `Signer ${places[0]}`
-      : `Signers ${places.slice(0, -1).join(", ")} and ${places[places.length - 1]}`;
+      ? t("Signer {order}", { order: places[0] })
+      : t("Signers {people}", {
+          people: t("{list} and {last}", {
+            list: places.slice(0, -1).join(", "),
+            last: places[places.length - 1],
+          }),
+        });
   }
   const canAddCopyRecipient =
     copyRecipients.length < MAX_COPY_RECIPIENTS_PER_ENVELOPE;
@@ -1143,17 +1157,17 @@ export function SignersShell({
     return (
       <div className="space-y-5">
         <PageHeader
-          description="Step 2 of 4 - Add signers"
-          title="New envelope"
+          description={t("Step 2 of 4 - Add signers")}
+          title={t("New envelope")}
         />
         <StepIndicator current={2} steps={envelopeSteps} />
         <StatusPanel
           action={{
             href: `/envelopes/${envelopeId}/signers`,
-            label: "Retry",
+            label: t("Retry"),
           }}
-          description="We couldn't load this draft's signer list. Try again and confirm the upload step completed successfully."
-          title="Couldn't load signer setup"
+          description={t("We couldn't load this draft's signer list. Try again and confirm the upload step completed successfully.")}
+          title={t("Couldn't load signer setup")}
           tone="error"
         />
       </div>
@@ -1163,8 +1177,8 @@ export function SignersShell({
   return (
     <div className="space-y-5">
       <PageHeader
-        description="Step 2 of 4 - Add signers"
-        title="New envelope"
+        description={t("Step 2 of 4 - Add signers")}
+        title={t("New envelope")}
       />
 
       <StepIndicator current={2} steps={envelopeSteps} />
@@ -1177,19 +1191,19 @@ export function SignersShell({
         <div className="space-y-5">
           <div className="space-y-1">
             <h2 className="text-lg font-extrabold text-(--fg)">
-              Signers will receive the document in this order.
+              {t("Signers will receive the document in this order.")}
             </h2>
             <p className="text-sm leading-6 text-(--secondary)">
-              Up to {maxSigners} signers per document.{" "}
+              {t("Up to {count} signers per document.", { count: maxSigners })}{" "}
               {part11Mode
-                ? "In Part 11 mode each signer signs after the one before."
-                : "Signers who sign at the same time are invited together, and the next signer is invited once they have all signed."}
+                ? t("In Part 11 mode each signer signs after the one before.")
+                : t("Signers who sign at the same time are invited together, and the next signer is invited once they have all signed.")}
             </p>
           </div>
 
           {submissionError ? (
             <div className="notice notice-danger" role="alert">
-              <p>{submissionError}</p>
+              <p>{signingErrorMessage(language, submissionError)}</p>
             </div>
           ) : null}
 
@@ -1263,11 +1277,11 @@ export function SignersShell({
               onClick={handleAddSigner}
               type="button"
             >
-              + Add another signer
+              {t("+ Add another signer")}
             </button>
             {!canAddSigner ? (
               <p className="text-[0.8125rem] font-semibold text-(--tertiary)">
-                Maximum reached
+                {t("Maximum reached")}
               </p>
             ) : null}
           </div>
@@ -1275,14 +1289,13 @@ export function SignersShell({
           <div className="space-y-3 pt-3">
             <div className="space-y-1">
               <h2 className="text-lg font-extrabold text-(--fg)">
-                Send a copy to{" "}
+                {t("Send a copy to")}{" "}
                 <span className="text-sm font-normal text-(--secondary)">
-                  (optional)
+                  {t("(optional)")}
                 </span>
               </h2>
               <p className="text-sm leading-6 text-(--secondary)">
-                These people do not sign. They receive the finished document and
-                its certificate once everyone has signed.
+                {t("These people do not sign. They receive the finished document and its certificate once everyone has signed.")}
               </p>
             </div>
 
@@ -1332,11 +1345,11 @@ export function SignersShell({
                 onClick={handleAddCopyRecipient}
                 type="button"
               >
-                + Add a copy recipient
+                {t("+ Add a copy recipient")}
               </button>
               {!canAddCopyRecipient ? (
                 <p className="text-[0.8125rem] font-semibold text-(--tertiary)">
-                  Maximum reached
+                  {t("Maximum reached")}
                 </p>
               ) : null}
             </div>
@@ -1347,14 +1360,14 @@ export function SignersShell({
                 so Back goes to this draft's own page, where it can be
                 continued or deleted, not to a blank upload form. */}
             <ShellButton href={`/envelopes/${envelopeId}`} variant="secondary">
-              ← Back
+              {t("← Back")}
             </ShellButton>
             <ShellButton
               disabled={!canContinue}
               loading={isSubmitting}
               onClick={handleContinue}
             >
-              Next →
+              {t("Next →")}
             </ShellButton>
           </div>
         </div>

@@ -1,6 +1,9 @@
 // Who may create an account on this install. Signers never need an account,
 // so none of this affects people who are only sent a document to sign.
 
+import type { SignerLanguage } from "./signer-language.ts";
+import { signingMessage } from "./signing-messages.ts";
+
 export const SIGNUP_MODES = ["closed", "domains", "open"] as const;
 
 export type SignupMode = (typeof SIGNUP_MODES)[number];
@@ -112,29 +115,41 @@ export function suggestSignupPolicy(adminEmail: string): SignupPolicy {
   return { allowedEmailDomains: [domain], signupMode: "domains" };
 }
 
-export function describeSignupPolicy(policy: SignupPolicy): string {
+export function describeSignupPolicy(
+  policy: SignupPolicy,
+  language: SignerLanguage = "en",
+): string {
+  const t = signingMessage.bind(null, language);
   if (policy.signupMode === "open") {
-    return "Anyone can create an account.";
+    return t("Anyone can create an account.");
   }
 
   if (
     policy.signupMode === "domains" &&
     policy.allowedEmailDomains.length > 0
   ) {
-    return `Accounts can be created with an email address at ${formatDomainList(policy.allowedEmailDomains)}.`;
+    return t("Accounts can be created with an email address at {domains}.", {
+      domains: formatDomainList(policy.allowedEmailDomains, language),
+    });
   }
 
-  return "New accounts are not being accepted.";
+  return t("New accounts are not being accepted.");
 }
 
-function formatDomainList(domains: readonly string[]): string {
+function formatDomainList(
+  domains: readonly string[],
+  language: SignerLanguage,
+): string {
   const labels = domains.map((domain) => `@${domain}`);
 
   if (labels.length <= 1) {
     return labels[0] ?? "";
   }
 
-  return `${labels.slice(0, -1).join(", ")} or ${labels[labels.length - 1]}`;
+  return signingMessage(language, "{list} or {last}", {
+    list: labels.slice(0, -1).join(", "),
+    last: labels[labels.length - 1],
+  });
 }
 
 export function evaluateSignup(

@@ -3,6 +3,8 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { encode } from "uqr";
 
+import { useSigningLanguage, useSigningMessages } from "@/components/signing/signing-language-provider";
+import { signingErrorMessage } from "@/lib/signing-messages";
 import { useBranding } from "@/components/layout/branding-provider";
 import { FieldShell, ShellButton } from "@/components/shared/form-shell";
 import { describeTwoFactorPanel } from "@/lib/two-factor-view";
@@ -67,6 +69,7 @@ function groupSecret(secret: string): string {
 }
 
 function QrCode({ value }: { value: string }) {
+  const t = useSigningMessages();
   const path = useMemo(() => {
     const { data, size } = encode(value, { border: 2, ecc: "M" });
     const parts: string[] = [];
@@ -84,7 +87,7 @@ function QrCode({ value }: { value: string }) {
 
   return (
     <svg
-      aria-label="QR code for your authenticator app"
+      aria-label={t("QR code for your authenticator app")}
       className="h-48 w-48 rounded-lg bg-white p-1"
       role="img"
       shapeRendering="crispEdges"
@@ -103,28 +106,27 @@ function BackupCodes({
   codes: string[];
   productName: string;
 }) {
+  const t = useSigningMessages();
   const download = useMemo(() => {
     const text = [
-      `${productName} backup codes`,
+      t("{product} backup codes", { product: productName }),
       "",
-      "Each code works once, in place of a code from your authenticator app.",
+      t("Each code works once, in place of a code from your authenticator app."),
       "",
       ...codes,
       "",
     ].join("\n");
 
     return `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`;
-  }, [codes, productName]);
+  }, [codes, productName, t]);
 
   return (
     <div className="space-y-3">
       <p className="text-sm leading-6 text-(--secondary)">
-        Keep these backup codes somewhere safe, such as your password manager.
-        Each one works once, in place of a code from your app, if you lose your
-        phone. You will not see them again.
+        {t("Keep these backup codes somewhere safe, such as your password manager. Each one works once, in place of a code from your app, if you lose your phone. You will not see them again.")}
       </p>
       <ul
-        aria-label="Backup codes"
+        aria-label={t("Backup codes")}
         className="well grid grid-cols-2 gap-2 p-4 font-mono text-sm sm:grid-cols-5"
       >
         {codes.map((code) => (
@@ -132,7 +134,7 @@ function BackupCodes({
         ))}
       </ul>
       <a className="btn-quiet" download="backup-codes.txt" href={download}>
-        Download codes
+        {t("Download codes")}
       </a>
     </div>
   );
@@ -149,10 +151,13 @@ export function TwoFactorPanel({
   required: boolean;
   ssoProviderName?: string | null;
 }) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const { productName } = useBranding();
   const view = describeTwoFactorPanel({
     enabled,
     hasPassword,
+    language,
     productName,
     required,
     ssoProviderName,
@@ -294,12 +299,12 @@ export function TwoFactorPanel({
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-xl font-extrabold tracking-[-0.02em] text-(--fg)">
-            Two-step sign-in
+            {t("Two-step sign-in")}
           </h2>
           <span
             className={`pill ${view.statusTone === "success" ? "pill-success" : "pill-neutral"}`}
           >
-            {view.statusLabel}
+            {t(view.statusLabel)}
           </span>
         </div>
         <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
@@ -313,7 +318,7 @@ export function TwoFactorPanel({
                 className={`notice ${feedback.tone === "success" ? "notice-success" : "notice-danger"}`}
                 role={feedback.tone === "error" ? "alert" : "status"}
               >
-                {feedback.message}
+                {signingErrorMessage(language, feedback.message)}
               </p>
             ) : null}
 
@@ -325,14 +330,14 @@ export function TwoFactorPanel({
                       onClick={() => start("codes")}
                       variant="secondary"
                     >
-                      Make new backup codes
+                      {t("Make new backup codes")}
                     </ShellButton>
                     {view.canDisable ? (
                       <ShellButton
                         onClick={() => start("disable")}
                         variant="secondary"
                       >
-                        Turn off two-step sign-in
+                        {t("Turn off two-step sign-in")}
                       </ShellButton>
                     ) : null}
                   </>
@@ -341,7 +346,7 @@ export function TwoFactorPanel({
                     className="w-fit"
                     onClick={() => start("enable")}
                   >
-                    Set up two-step sign-in
+                    {t("Set up two-step sign-in")}
                   </ShellButton>
                 )}
               </div>
@@ -353,7 +358,7 @@ export function TwoFactorPanel({
                   <FieldShell
                     autoComplete="current-password"
                     disabled={isBusy}
-                    label="Your password"
+                    label={t("Your password")}
                     name="two-factor-password"
                     onChange={(event) => {
                       setPassword(event.target.value);
@@ -367,17 +372,17 @@ export function TwoFactorPanel({
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <ShellButton loading={isBusy} type="submit">
                     {step.purpose === "enable"
-                      ? "Continue"
+                      ? t("Continue")
                       : step.purpose === "codes"
-                        ? "Make new codes"
-                        : "Turn off"}
+                        ? t("Make new codes")
+                        : t("Turn off")}
                   </ShellButton>
                   <ShellButton
                     disabled={isBusy}
                     onClick={cancel}
                     variant="secondary"
                   >
-                    Cancel
+                    {t("Cancel")}
                   </ShellButton>
                 </div>
               </form>
@@ -389,10 +394,9 @@ export function TwoFactorPanel({
                   <QrCode value={step.totpURI} />
                   <div className="space-y-2 text-sm leading-6 text-(--secondary)">
                     <p>
-                      <span className="font-semibold text-(--fg)">1.</span> Scan
-                      this code with your authenticator app.
+                      <span className="font-semibold text-(--fg)">1.</span>{" "}{t("Scan this code with your authenticator app.")}
                     </p>
-                    <p>Or type in this key:</p>
+                    <p>{t("Or type in this key:")}</p>
                     <p
                       className="font-mono text-(--fg)"
                       data-testid="totp-secret"
@@ -404,7 +408,7 @@ export function TwoFactorPanel({
 
                 <div className="space-y-2">
                   <p className="text-sm font-semibold text-(--fg)">
-                    2. Save your backup codes
+                    {t("2. Save your backup codes")}
                   </p>
                   <BackupCodes
                     codes={step.backupCodes}
@@ -414,13 +418,13 @@ export function TwoFactorPanel({
 
                 <form className="space-y-4" noValidate onSubmit={handleCode}>
                   <p className="text-sm font-semibold text-(--fg)">
-                    3. Enter the code your app shows
+                    {t("3. Enter the code your app shows")}
                   </p>
                   <div className="max-w-xs">
                     <FieldShell
                       autoComplete="one-time-code"
                       disabled={isBusy}
-                      label="6-digit code"
+                      label={t("6-digit code")}
                       name="two-factor-setup-code"
                       onChange={(event) => {
                         setCode(event.target.value);
@@ -432,14 +436,14 @@ export function TwoFactorPanel({
                   </div>
                   <div className="flex flex-col gap-3 sm:flex-row">
                     <ShellButton loading={isBusy} type="submit">
-                      Turn on two-step sign-in
+                      {t("Turn on two-step sign-in")}
                     </ShellButton>
                     <ShellButton
                       disabled={isBusy}
                       onClick={cancel}
                       variant="secondary"
                     >
-                      Cancel
+                      {t("Cancel")}
                     </ShellButton>
                   </div>
                 </form>
@@ -449,7 +453,7 @@ export function TwoFactorPanel({
             {step.kind === "new-codes" ? (
               <div className="space-y-4">
                 <p className="notice notice-success" role="status">
-                  New backup codes made. The old ones no longer work.
+                  {t("New backup codes made. The old ones no longer work.")}
                 </p>
                 <BackupCodes
                   codes={step.backupCodes}
@@ -460,7 +464,7 @@ export function TwoFactorPanel({
                   onClick={cancel}
                   variant="secondary"
                 >
-                  Done
+                  {t("Done")}
                 </ShellButton>
               </div>
             ) : null}

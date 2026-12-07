@@ -1,5 +1,8 @@
 "use client";
 
+import { useSigningLanguage, useSigningMessages } from "@/components/signing/signing-language-provider";
+import { signingErrorMessage } from "@/lib/signing-messages";
+
 import { FileTextIcon, UploadIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -107,6 +110,8 @@ function UploadShellLayout({
   titleError: string | null;
   titleHelper: string | null;
 }) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const dropzoneClasses = isBusy
     ? "border-(--accent) bg-(--accent-softer)"
     : errorMessage
@@ -120,11 +125,11 @@ function UploadShellLayout({
       <PageHeader
         action={
           <Link className="btn-quiet min-h-11 px-4" href="/templates">
-            Start from a template
+            {t("Start from a template")}
           </Link>
         }
-        description="Step 1 of 4 - Upload document"
-        title="New envelope"
+        description={t("Step 1 of 4 - Upload document")}
+        title={t("New envelope")}
       />
 
       <StepIndicator current={1} steps={envelopeSteps} />
@@ -137,20 +142,20 @@ function UploadShellLayout({
         <div className="space-y-6">
           <FieldShell
             disabled={isBusy}
-            error={titleError ?? undefined}
-            helper={titleHelper ?? undefined}
-            label="Envelope title"
+            error={titleError ? signingErrorMessage(language, titleError) : undefined}
+            helper={titleHelper ? signingErrorMessage(language, titleHelper) : undefined}
+            label={t("Envelope title")}
             maxLength={ENVELOPE_TITLE_MAX_LENGTH}
             name="envelope-title"
             onChange={onTitleChange}
-            placeholder="e.g., NDA - Client Bravo"
+            placeholder={t("e.g., NDA - Client Bravo")}
             readOnly={false}
             value={title}
           />
 
           <div
             aria-busy={isBusy}
-            aria-label="Document upload dropzone"
+            aria-label={t("Document upload dropzone")}
             className={cn(
               "cursor-pointer rounded-[1.25rem] border-2 border-dashed px-6 py-10 text-center transition sm:px-10 sm:py-12",
               dropzoneClasses,
@@ -167,7 +172,7 @@ function UploadShellLayout({
               {isBusy ? (
                 <>
                   <div
-                    aria-label="Upload progress"
+                    aria-label={t("Upload progress")}
                     className="h-2 w-full max-w-sm overflow-hidden rounded-full bg-white"
                     role="progressbar"
                   >
@@ -175,10 +180,10 @@ function UploadShellLayout({
                   </div>
                   <div className="space-y-1.5">
                     <p className="text-lg font-bold tracking-[-0.02em] text-(--fg)">
-                      Uploading...
+                      {t("Uploading...")}
                     </p>
                     <p className="text-sm leading-6 text-(--secondary)">
-                      Validating the PDF before you continue to signer setup.
+                      {t("Validating the PDF before you continue to signer setup.")}
                     </p>
                   </div>
                 </>
@@ -193,17 +198,17 @@ function UploadShellLayout({
                   </span>
                   <div className="space-y-1.5">
                     <p className="text-lg font-bold tracking-[-0.02em] text-(--fg)">
-                      Drag and drop your PDF here
+                      {t("Drag and drop your PDF here")}
                     </p>
                     <p className="text-sm text-(--secondary)">
-                      or{" "}
+                      {t("or")}{" "}
                       <span className="font-bold text-(--accent-ink) underline decoration-[rgb(var(--accent-rgb)/0.35)] underline-offset-4">
-                        click to browse
+                        {t("click to browse")}
                       </span>
                     </p>
                   </div>
                   <p className="text-[0.8125rem] font-medium text-(--tertiary)">
-                    PDF only - 20 MB max
+                    {t("PDF only - 20 MB max")}
                   </p>
                 </>
               )}
@@ -216,7 +221,7 @@ function UploadShellLayout({
               role="alert"
             >
               <p className="text-sm font-semibold text-(--danger)">
-                {errorMessage}
+                {signingErrorMessage(language, errorMessage)}
               </p>
             </div>
           ) : null}
@@ -252,7 +257,7 @@ function UploadShellLayout({
                 type="button"
                 variant="outline"
               >
-                Remove
+                {t("Remove")}
               </Button>
             </section>
           ) : null}
@@ -263,7 +268,7 @@ function UploadShellLayout({
               loading={isSubmitting}
               onClick={onContinue}
             >
-              Next -&gt;
+              {t("Next ->")}
             </ShellButton>
           </div>
         </div>
@@ -320,6 +325,7 @@ type UploadShellProps = {
 };
 
 export function UploadShell({ directUploadPrefix = null }: UploadShellProps) {
+  const t = useSigningMessages();
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState<UploadSummary | null>(null);
@@ -603,7 +609,7 @@ export function UploadShell({ directUploadPrefix = null }: UploadShellProps) {
     >
       <input
         accept=".pdf,application/pdf"
-        aria-label="Upload PDF"
+        aria-label={t("Upload PDF")}
         className="sr-only"
         onChange={handleInputChange}
         ref={fileInputRef}

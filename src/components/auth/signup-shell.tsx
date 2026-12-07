@@ -9,6 +9,8 @@ import {
 } from "react";
 
 import { SsoButton, type SsoOption } from "@/components/auth/sso-button";
+import { useSigningLanguage, useSigningMessages } from "@/components/signing/signing-language-provider";
+import { signingErrorMessage } from "@/lib/signing-messages";
 import { FieldShell, ShellButton } from "@/components/shared/form-shell";
 import { authClient } from "@/lib/auth/client";
 import {
@@ -119,13 +121,15 @@ function SignupFormCard({
   successMessage,
   values,
 }: SignupFormCardProps) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   return (
     <section className="panel w-full max-w-[460px] p-8 sm:p-10">
       <div className="space-y-7">
         <div className="space-y-2">
-          <p className="section-eyebrow">Create account</p>
+          <p className="section-eyebrow">{t("Create account")}</p>
           <h1 className="text-[clamp(1.875rem,4.5vw,2.375rem)] font-extrabold leading-[1.08] tracking-[-0.035em] text-(--fg)">
-            Create your account
+            {t("Create your account")}
           </h1>
           {signupRule ? (
             <p className="pt-1 text-sm leading-6 text-muted-foreground">
@@ -136,13 +140,13 @@ function SignupFormCard({
 
         {bannerMessage ? (
           <p className="notice notice-danger" role="alert">
-            {bannerMessage}
+            {signingErrorMessage(language, bannerMessage)}
           </p>
         ) : null}
 
         {showSuccess ? (
           <div aria-live="polite" className="notice notice-success">
-            <p>{successMessage ?? defaultSuccessMessage}</p>
+            <p>{signingErrorMessage(language, successMessage ?? defaultSuccessMessage)}</p>
           </div>
         ) : null}
 
@@ -156,7 +160,7 @@ function SignupFormCard({
 
         {sso && passwordSignIn ? (
           <p className="text-center text-xs font-semibold uppercase tracking-[0.12em] text-(--secondary)">
-            or
+            {t("or")}
           </p>
         ) : null}
 
@@ -165,8 +169,8 @@ function SignupFormCard({
             <FieldShell
               autoComplete="name"
               disabled={formLocked}
-              error={errors.fullName}
-              label="Full name"
+              error={errors.fullName ? signingErrorMessage(language, errors.fullName) : undefined}
+              label={t("Full name")}
               name="signup-full-name"
               onChange={onFullNameChange}
               placeholder="Jane Smith"
@@ -176,8 +180,8 @@ function SignupFormCard({
             <FieldShell
               autoComplete="email"
               disabled={formLocked}
-              error={errors.email}
-              label="Email"
+              error={errors.email ? signingErrorMessage(language, errors.email) : undefined}
+              label={t("Email")}
               name="signup-email"
               onChange={onEmailChange}
               placeholder="jane@acmecorp.com"
@@ -188,12 +192,12 @@ function SignupFormCard({
             <FieldShell
               autoComplete="new-password"
               disabled={formLocked}
-              error={errors.password}
-              helper="Must be at least 15 characters"
-              label="Password"
+              error={errors.password ? signingErrorMessage(language, errors.password) : undefined}
+              helper={t("Must be at least 15 characters")}
+              label={t("Password")}
               name="signup-password"
               onChange={onPasswordChange}
-              placeholder="Enter a password"
+              placeholder={t("Enter a password")}
               readOnly={formLocked}
               type="password"
               value={values.password}
@@ -202,7 +206,7 @@ function SignupFormCard({
             {showSuccess ? (
               <div className="flex flex-col gap-3">
                 <ShellButton className="w-full" href="/login" variant="primary">
-                  Go to log in
+                  {t("Go to log in")}
                 </ShellButton>
                 {onResendVerification ? (
                   <ShellButton
@@ -214,8 +218,8 @@ function SignupFormCard({
                     variant="secondary"
                   >
                     {isResendingVerification
-                      ? "Sending..."
-                      : "Resend verification email"}
+                      ? t("Sending...")
+                      : t("Resend verification email")}
                   </ShellButton>
                 ) : null}
               </div>
@@ -227,19 +231,19 @@ function SignupFormCard({
                 type="submit"
                 variant="primary"
               >
-                {isSubmitting ? "Creating account..." : "Sign up"}
+                {isSubmitting ? t("Creating account...") : t("Sign up")}
               </ShellButton>
             )}
           </form>
         ) : null}
 
         <div className="border-t border-(--border) pt-5 text-sm text-(--secondary)">
-          Already have an account?{" "}
+          {t("Already have an account?")}{" "}
           <Link
             className="font-bold text-(--accent-ink) underline-offset-4 hover:underline"
             href="/login"
           >
-            Log in
+            {t("Log in")}
           </Link>
         </div>
       </div>
@@ -269,22 +273,21 @@ export function SignupShell({
 }
 
 function SignupClosedCard() {
+  const t = useSigningMessages();
   return (
     <section className="panel w-full max-w-[460px] p-8 sm:p-10">
       <div className="space-y-7">
         <div className="space-y-2">
-          <p className="section-eyebrow">Create account</p>
+          <p className="section-eyebrow">{t("Create account")}</p>
           <h1 className="text-[clamp(1.875rem,4.5vw,2.375rem)] font-extrabold leading-[1.08] tracking-[-0.035em] text-(--fg)">
-            Sign-up is closed
+            {t("Sign-up is closed")}
           </h1>
           <p className="pt-1 text-sm leading-6 text-muted-foreground">
-            New accounts are not being accepted on this site. If you were sent a
-            document to sign, use the link in that email. You do not need an
-            account.
+            {t("Enter your full name")}
           </p>
         </div>
         <ShellButton className="w-full" href="/login" variant="primary">
-          Go to log in
+          {t("Go to log in")}
         </ShellButton>
       </div>
     </section>
@@ -302,6 +305,7 @@ function LiveSignupShell({
   signupRule: string | null;
   sso: SsoOption | null;
 }) {
+  const language = useSigningLanguage();
   const [values, setValues] = useState<SignupFormValues>(
     createSignupFormValues(),
   );
@@ -428,7 +432,9 @@ function LiveSignupShell({
 
       if (SIGNUP_RULE_ERROR_CODES.has(result.error.code ?? "")) {
         setBannerMessage(
-          result.error.message ?? "New accounts are not being accepted.",
+          language === "es" && result.error.code === "signup_domain_not_allowed"
+            ? signupRule ?? "New accounts are not being accepted."
+            : result.error.message ?? "New accounts are not being accepted.",
         );
       } else if (
         normalizedErrorMessage.includes("user already exists") ||

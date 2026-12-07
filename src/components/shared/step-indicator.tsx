@@ -1,3 +1,7 @@
+"use client";
+
+import { useSigningLanguage, useSigningMessages } from "@/components/signing/signing-language-provider";
+import { signingErrorMessage } from "@/lib/signing-messages";
 import { CheckIcon } from "lucide-react";
 
 type StepIndicatorProps = {
@@ -6,9 +10,11 @@ type StepIndicatorProps = {
 };
 
 export function StepIndicator({ current, steps }: StepIndicatorProps) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   return (
     <nav
-      aria-label="Progress"
+      aria-label={t("Progress")}
       className="panel px-3 py-3 sm:px-4"
       data-animate="enter"
       data-animate-delay="1"
