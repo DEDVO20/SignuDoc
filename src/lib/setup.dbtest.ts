@@ -529,6 +529,12 @@ test("an email check records the route it went through, and a new route replaces
   await markEmailReady(true, { ...sender, via: "smtp|new.example" }, database);
   assert.equal((await stored()).via, "smtp|new.example");
 
+  // A Resend check that passes (no route) replaces the SMTP mark.
+  await markEmailReady(true, sender, database);
+  const resend = await stored();
+  assert.notEqual(resend.readyAt, null);
+  assert.equal(resend.via, null);
+
   // A failure clears both.
   await markEmailReady(false, sender, database);
   assert.deepEqual(await stored(), { readyAt: null, via: null });

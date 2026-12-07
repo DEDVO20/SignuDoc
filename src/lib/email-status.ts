@@ -203,7 +203,12 @@ async function defaultRecordReady(
   ready: boolean,
   settings: ResolvedSettings,
 ): Promise<void> {
-  if (ready === (settings.emailReadyAt !== null)) {
+  // A mark earned through SMTP names its route; a Resend check that passes
+  // replaces it, so the mark says Resend was seen working.
+  if (
+    ready === (settings.emailReadyAt !== null) &&
+    !(ready && settings.emailReadyVia !== null)
+  ) {
     return;
   }
 
