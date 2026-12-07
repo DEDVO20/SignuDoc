@@ -144,6 +144,38 @@ test("Thai text is drawn with its marks placed and can be read back", async () =
   );
 });
 
+test("Thai marks are drawn where the font places them", async () => {
+  const pdfDocument = await PDFDocument.create();
+  const faces = await embedTextFaces(pdfDocument, ["ปู่"]);
+  const page = pdfDocument.addPage([300, 100]);
+
+  faces.regular.drawText(page, "ปู่", { size: 20, x: 10, y: 50 });
+
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const document = await pdfjs.getDocument({
+    data: new Uint8Array(await pdfDocument.save()),
+    useSystemFonts: false,
+    verbosity: 0,
+  }).promise;
+  const content = await (await document.getPage(1)).getTextContent();
+  const items = content.items as { str?: string; transform?: number[] }[];
+  const x = (text: string) =>
+    items.find((item) => item.str === text)?.transform?.[4];
+
+  await document.destroy();
+
+  // Drawn one after another, the zero-width tone mark would land exactly on
+  // the vowel below the letter. The font moves it back over the letter.
+  const vowel = x("\u0e39");
+  const toneMark = x("\u0e48");
+
+  assert.ok(vowel !== undefined && toneMark !== undefined);
+  assert.ok(
+    toneMark < vowel - 0.5,
+    `tone mark at ${String(toneMark)}, vowel at ${String(vowel)}`,
+  );
+});
+
 test("a mixed line is split into runs, one per font", async () => {
   const pdfDocument = await PDFDocument.create();
   const faces = await embedTextFaces(pdfDocument, [
