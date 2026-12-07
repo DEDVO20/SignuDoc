@@ -73,7 +73,9 @@ export function resolveSignerPrivacyDeployment(
   const emailDriver = readEnv(env, "EMAIL_DRIVER")?.toLowerCase();
   const usesSmtp =
     emailDriver === "smtp" ||
-    (!emailDriver && Boolean(readEnv(env, "SMTP_HOST")));
+    (!emailDriver &&
+      Boolean(readEnv(env, "SMTP_HOST")) &&
+      !readEnv(env, "RESEND_API_KEY"));
 
   return {
     ...(usesSmtp ? { email: "smtp" as const } : {}),

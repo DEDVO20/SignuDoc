@@ -328,6 +328,14 @@ test("an install that sends through SMTP does not name Resend", () => {
     }).email,
     undefined,
   );
+  // Resend set up as well, with no driver chosen: Resend sends, so it is named.
+  assert.equal(
+    resolveSignerPrivacyDeployment({
+      RESEND_API_KEY: "re_test",
+      SMTP_HOST: "smtp.example.test",
+    }).email,
+    undefined,
+  );
 });
 
 test("a Vercel install that sends through SMTP does not name Resend", () => {
