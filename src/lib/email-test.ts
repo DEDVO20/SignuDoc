@@ -1,3 +1,4 @@
+import type { EmailStatus } from "./email-status.ts";
 import {
   extractEmailAddress,
   isResendTestSender,
@@ -92,4 +93,19 @@ export async function sendTestEmail({
       sent: false,
     };
   }
+}
+
+/**
+ * What the settings route answers a test with. A failed test is an answer,
+ * not a server error: the provider's own words are in `test.message`, and the
+ * page shows them. The status is always 200 because a reverse proxy such as
+ * Cloudflare replaces an origin 502 with its own HTML page, and the page
+ * then can only say "Something went wrong" instead of why the send was
+ * refused.
+ */
+export function testEmailReply(
+  status: EmailStatus,
+  test: TestEmailResult,
+): { body: { status: EmailStatus; test: TestEmailResult }; httpStatus: 200 } {
+  return { body: { status, test }, httpStatus: 200 };
 }
