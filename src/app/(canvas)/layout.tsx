@@ -3,10 +3,12 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 
 import { BrandingProvider } from "@/components/layout/branding-provider";
+import { SigningLanguageProvider } from "@/components/signing/signing-language-provider";
 import { getAuthSession } from "@/lib/auth/server";
 import { getInstallMetadata } from "@/lib/install";
 import { getBranding, getSettings } from "@/lib/settings";
 import { needsTwoFactorSetup } from "@/lib/sign-in-security";
+import { getSignerLanguage } from "@/lib/signer-language";
 
 export function generateMetadata(): Promise<Metadata> {
   return getInstallMetadata();
@@ -29,7 +31,9 @@ export default async function CanvasLayout({
 
   return (
     <BrandingProvider branding={await getBranding()}>
-      {children}
+      <SigningLanguageProvider language={getSignerLanguage()}>
+        {children}
+      </SigningLanguageProvider>
     </BrandingProvider>
   );
 }

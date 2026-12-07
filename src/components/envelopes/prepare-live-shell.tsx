@@ -1,5 +1,8 @@
 "use client";
 
+import { useSigningLanguage, useSigningMessages } from "@/components/signing/signing-language-provider";
+import { signingErrorMessage } from "@/lib/signing-messages";
+
 import {
   CalendarIcon,
   CaseSensitiveIcon,
@@ -449,29 +452,29 @@ export function PrepareLiveShell({
 // Every recipient is an approver, who has no fields: there is nobody to
 // prepare the document for until a signer is added.
 function PrepareLiveShellNoSigners({ envelopeId }: { envelopeId: string }) {
+  const t = useSigningMessages();
   return (
     <CanvasShell
       backHref={`/envelopes/${envelopeId}/signers`}
-      backLabel="Back"
+      backLabel={t("Back")}
       nextDisabled
-      nextLabel="Next →"
-      stepLabel="Step 3 of 4"
-      title='"Document"'
+      nextLabel={t("Next →")}
+      stepLabel={t("Step 3 of 4")}
+      title={t('"Document"')}
     >
       <div className="flex min-h-[calc(100vh-73px)] items-center justify-center p-4 sm:p-6 lg:p-8">
         <section className="panel w-full max-w-[520px] p-8 text-center sm:p-10">
           <h1 className="text-2xl font-extrabold tracking-[-0.03em] text-(--fg)">
-            Add a signer first
+            {t("Add a signer first")}
           </h1>
           <p className="mt-2 text-sm leading-6 text-(--secondary)">
-            This document has only approvers, and approvers have no fields to
-            place.
+            {t("This document has only approvers, and approvers have no fields to place.")}
           </p>
           <a
             className="mt-7 inline-block text-sm font-semibold text-(--accent)"
             href={`/envelopes/${envelopeId}/signers`}
           >
-            Back to recipients
+            {t("Back to recipients")}
           </a>
         </section>
       </div>
@@ -480,14 +483,15 @@ function PrepareLiveShellNoSigners({ envelopeId }: { envelopeId: string }) {
 }
 
 function PrepareLiveShellError({ envelopeId }: { envelopeId: string }) {
+  const t = useSigningMessages();
   return (
     <CanvasShell
       backHref={`/envelopes/${envelopeId}/signers`}
-      backLabel="Back"
+      backLabel={t("Back")}
       nextDisabled
-      nextLabel="Next →"
-      stepLabel="Step 3 of 4"
-      title='"Document"'
+      nextLabel={t("Next →")}
+      stepLabel={t("Step 3 of 4")}
+      title={t('"Document"')}
     >
       <div className="flex min-h-[calc(100vh-73px)] items-center justify-center p-4 sm:p-6 lg:p-8">
         <section className="panel w-full max-w-[520px] p-8 text-center sm:p-10">
@@ -495,17 +499,17 @@ function PrepareLiveShellError({ envelopeId }: { envelopeId: string }) {
             !
           </div>
           <h1 className="mt-5 text-2xl font-extrabold tracking-[-0.03em] text-(--fg)">
-            Couldn&apos;t load this document
+            {t("Couldn't load this document")}
           </h1>
           <p className="mt-2 text-sm leading-6 text-(--secondary)">
-            Something went wrong. Please try again.
+            {t("Something went wrong. Please try again.")}
           </p>
           <Button
             className="mt-7"
             onClick={() => window.location.reload()}
             type="button"
           >
-            Retry
+            {t("Retry")}
           </Button>
         </section>
       </div>
@@ -520,6 +524,8 @@ function PrepareLiveShellContent({
   envelopeId: string;
   record: PrepareEnvelopeData;
 }) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const signers = buildLiveSigners(record.signers);
   const initialFields = buildLiveFields(record.fields);
   const [activePage, setActivePage] = useState(1);
@@ -1024,20 +1030,20 @@ function PrepareLiveShellContent({
   return (
     <CanvasShell
       backHref={backHref}
-      backLabel="Back"
+      backLabel={t("Back")}
       nextDisabled={!canContinue}
-      nextLabel="Next →"
+      nextLabel={t("Next →")}
       nextLoading={isContinuing}
       onBack={(event) => void handleBack(event)}
       onNext={handleContinue}
-      stepLabel="Step 3 of 4"
+      stepLabel={t("Step 3 of 4")}
       title={`"${record.title}"`}
     >
       <div className="grid min-h-[calc(100vh-73px)] lg:grid-cols-[272px_minmax(0,1fr)_304px]">
         <aside className="hidden lg:block">
           <div className="sticky top-[4.5rem] flex max-h-[calc(100vh-4.5rem)] flex-col gap-4 overflow-y-auto py-5 pl-5">
             <section className="panel space-y-3 rounded-[1.25rem] p-4">
-              <p className="section-eyebrow px-1">Fields</p>
+              <p className="section-eyebrow px-1">{t("Fields")}</p>
               <div className="grid gap-2">
                 {fieldTools.map((tool) => (
                   <FieldToolButton
@@ -1059,11 +1065,11 @@ function PrepareLiveShellContent({
 
             <section className="panel space-y-3 rounded-[1.25rem] p-4">
               <div className="flex items-center justify-between px-1">
-                <p className="section-eyebrow">Signers</p>
+                <p className="section-eyebrow">{t("Signers")}</p>
                 <span className="text-xs font-medium text-(--tertiary)">
                   {fields.length === 1
-                    ? "1 field placed"
-                    : `${String(fields.length)} fields placed`}
+                    ? t("{count} field placed", { count: fields.length })
+                    : t("{count} fields placed", { count: fields.length })}
                 </span>
               </div>
               <div className="space-y-2">
@@ -1112,7 +1118,7 @@ function PrepareLiveShellContent({
 
               <div className="flex items-center justify-center gap-3">
                 <button
-                  aria-label="Previous page"
+                  aria-label={t("Previous page")}
                   className="btn-quiet size-10 px-0"
                   disabled={activePage === 1}
                   onClick={() =>
@@ -1129,13 +1135,13 @@ function PrepareLiveShellContent({
                   <ChevronLeftIcon className="size-4" />
                 </button>
                 <div className="min-w-[7.5rem] text-center">
-                  <p className="sr-only">Document page</p>
+                  <p className="sr-only">{t("Document page")}</p>
                   <p className="text-sm font-bold text-(--fg)">
-                    {`Page ${activePage} of ${pageCount}`}
+                    {t("Page {page} of {total}", { page: activePage, total: pageCount })}
                   </p>
                 </div>
                 <button
-                  aria-label="Next page"
+                  aria-label={t("Next page")}
                   className="btn-quiet size-10 px-0"
                   disabled={activePage === pageCount}
                   onClick={() =>
@@ -1169,10 +1175,10 @@ function PrepareLiveShellContent({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <label className="grid flex-1 gap-1.5">
                 <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                  Selected signer
+                  {t("Selected signer")}
                 </span>
                 <select
-                  aria-label="Selected signer"
+                  aria-label={t("Selected signer")}
                   className="field-input"
                   onChange={(event) => setSelectedSignerId(event.target.value)}
                   value={selectedSignerId}
@@ -1191,7 +1197,7 @@ function PrepareLiveShellContent({
                 type="button"
                 variant="secondary"
               >
-                Open field tools
+                {t("Open field tools")}
               </Button>
             </div>
           </div>
@@ -1249,7 +1255,7 @@ function PrepareLiveShellContent({
 
                     {armedTool ? (
                       <button
-                        aria-label={`Place ${getToolById(armedTool).label} on page ${activePage}`}
+                        aria-label={t("Place {tool} on page {page}", { tool: signingErrorMessage(language, getToolById(armedTool).label), page: activePage })}
                         className="absolute inset-0 z-10 cursor-copy bg-transparent"
                         onClick={(event) =>
                           placeField(
@@ -1266,7 +1272,7 @@ function PrepareLiveShellContent({
                         type="button"
                       >
                         <span className="sr-only">
-                          Place {getToolById(armedTool).label} on the document
+                          {t("Place {tool} on the document", { tool: signingErrorMessage(language, getToolById(armedTool).label) })}
                           page
                         </span>
                       </button>
@@ -1299,7 +1305,7 @@ function PrepareLiveShellContent({
                           key={field.id}
                           label={
                             field.type === "radio" && field.label
-                              ? `Radio button: ${field.label}`
+                              ? t("Radio button: {label}", { label: field.label })
                               : field.type === "date" && field.dateFormat
                                 ? dateFormatLabels[field.dateFormat]
                                 : getFieldTool(field.type).placeholderLabel
@@ -1330,12 +1336,12 @@ function PrepareLiveShellContent({
                     {armedTool ? (
                       <div className="pointer-events-none absolute inset-x-4 bottom-4 z-11 rounded-2xl bg-white/95 px-4 py-3 shadow-(--shadow-lift) ring-1 ring-[rgb(var(--accent-rgb)/0.18)] sm:inset-x-6 sm:bottom-6">
                         <p className="text-[0.8125rem] font-bold text-(--accent-ink)">
-                          Ready to place
+                          {t("Ready to place")}
                         </p>
                         <p className="mt-1 text-sm text-(--secondary)">
-                          Click the page to place{" "}
+                          {t("Click the page to place")}{" "}
                           <span className="font-semibold text-(--fg)">
-                            {getToolById(armedTool).label}
+                            {signingErrorMessage(language, getToolById(armedTool).label)}
                           </span>{" "}
                           for{" "}
                           <span className="font-semibold text-(--fg)">
@@ -1374,7 +1380,7 @@ function PrepareLiveShellContent({
         <aside className="hidden lg:block">
           <div className="sticky top-[4.5rem] flex max-h-[calc(100vh-4.5rem)] flex-col gap-4 overflow-y-auto py-5 pr-5">
             <section className="panel space-y-3 rounded-[1.25rem] p-4">
-              <p className="section-eyebrow px-1">Inspector</p>
+              <p className="section-eyebrow px-1">{t("Inspector")}</p>
               <div>
                 {selectedField && fieldEditorActions ? (
                   <FieldEditor
@@ -1453,6 +1459,7 @@ function MobileFieldToolsSheet({
   onSelectTool,
   returnFocusRef,
 }: MobileFieldToolsSheetProps) {
+  const t = useSigningMessages();
   const sheetRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
@@ -1525,14 +1532,14 @@ function MobileFieldToolsSheet({
   return (
     <div className="fixed inset-0 z-40 lg:hidden">
       <button
-        aria-label="Close field tools"
+        aria-label={t("Close field tools")}
         className="absolute inset-0 bg-[rgba(28,29,43,0.32)]"
         onClick={onClose}
         tabIndex={-1}
         type="button"
       />
       <div
-        aria-label="Field tools"
+        aria-label={t("Field tools")}
         aria-modal="true"
         className="absolute inset-x-0 bottom-0 flex max-h-[calc(100dvh-1rem)] flex-col rounded-t-[1.75rem] bg-white pt-5 shadow-[0_-24px_60px_rgba(28,29,43,0.18)]"
         ref={sheetRef}
@@ -1541,14 +1548,14 @@ function MobileFieldToolsSheet({
         <div className="shrink-0 px-4 pb-4">
           <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-(--surface-strong)" />
           <div className="flex items-center justify-between">
-            <p className="section-eyebrow">Fields</p>
+            <p className="section-eyebrow">{t("Fields")}</p>
             <button
               className="min-h-11 px-2 text-sm font-bold text-(--accent-ink)"
               onClick={onClose}
               ref={doneRef}
               type="button"
             >
-              Done
+              {t("Done")}
             </button>
           </div>
         </div>
@@ -1570,11 +1577,13 @@ function MobileFieldToolsSheet({
 }
 
 function FieldToolButton({ isActive, onSelect, tool }: FieldToolButtonProps) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const Icon = fieldToolIcons[tool.id];
 
   return (
     <button
-      aria-label={tool.label}
+      aria-label={signingErrorMessage(language, tool.label)}
       aria-pressed={isActive}
       className={`flex min-h-12 items-center gap-3 rounded-[0.875rem] px-2.5 text-left text-sm font-bold transition ${
         isActive
@@ -1592,13 +1601,13 @@ function FieldToolButton({ isActive, onSelect, tool }: FieldToolButtonProps) {
       >
         <Icon className="size-4" strokeWidth={2.2} />
       </span>
-      <span className="flex-1">{tool.label}</span>
+      <span className="flex-1">{signingErrorMessage(language, tool.label)}</span>
       <span
         className={`pr-1.5 text-xs font-semibold ${
           isActive ? "text-white/85" : "text-(--tertiary)"
         }`}
       >
-        {isActive ? "Placing" : "Place"}
+        {isActive ? t("Placing") : t("Place")}
       </span>
     </button>
   );
@@ -1611,6 +1620,7 @@ function SignerCard({
   onSelect,
   signer,
 }: SignerCardProps) {
+  const t = useSigningMessages();
   return (
     <button
       aria-pressed={isActive}
@@ -1637,14 +1647,14 @@ function SignerCard({
             {signer.name}
           </p>
           <p className="mt-0.5 text-xs text-(--secondary)">
-            {fieldCount} field{fieldCount === 1 ? "" : "s"} placed
+            {t(fieldCount === 1 ? "{count} field placed" : "{count} fields placed", { count: fieldCount })}
           </p>
           <p
             className={`mt-1.5 text-xs font-bold ${
               hasSignatureField ? "text-(--success)" : "text-(--danger)"
             }`}
           >
-            {hasSignatureField ? "Signature ready" : "Signature needed"}
+            {hasSignatureField ? t("Signature ready") : t("Signature needed")}
           </p>
         </div>
       </div>
@@ -1659,19 +1669,21 @@ function EmptyFieldInspector({
   armedTool: FieldToolId | null;
   selectedSigner: PrepareShellSigner;
 }) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const activeTool = armedTool ? getToolById(armedTool) : null;
 
   return (
     <div className="well px-4 py-4">
       <p className="text-sm font-bold text-(--fg)">
         {activeTool
-          ? `${activeTool.label} ready to place`
-          : "No field selected"}
+          ? t("{tool} ready to place", { tool: signingErrorMessage(language, activeTool.label) })
+          : t("No field selected")}
       </p>
       <p className="mt-1.5 text-sm leading-6 text-(--secondary)">
         {activeTool
-          ? `Click the document to place ${activeTool.label.toLowerCase()} for ${selectedSigner.name}.`
-          : "Select a field on the page to edit its settings, or choose a field tool on the left to place a new one."}
+          ? t("Click the document to place {tool} for {name}.", { tool: signingErrorMessage(language, activeTool.label).toLowerCase(), name: selectedSigner.name })
+          : t("Select a field on the page to edit its settings, or choose a field tool on the left to place a new one.")}
       </p>
     </div>
   );
@@ -1684,11 +1696,13 @@ function SelectedSignerPanel({
   armedTool: FieldToolId | null;
   selectedSigner: PrepareShellSigner;
 }) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const activeTool = armedTool ? getToolById(armedTool) : null;
 
   return (
     <section className="panel space-y-3 rounded-[1.25rem] p-4">
-      <p className="section-eyebrow px-1">Selected signer</p>
+      <p className="section-eyebrow px-1">{t("Selected signer")}</p>
       <div className="flex items-center gap-3 px-1">
         <span
           className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold"
@@ -1705,8 +1719,8 @@ function SelectedSignerPanel({
           </p>
           <p className="mt-0.5 text-[0.8125rem] text-(--secondary)">
             {activeTool
-              ? `Placing ${activeTool.label.toLowerCase()}`
-              : "New fields will be assigned here"}
+              ? t("Placing {tool}", { tool: signingErrorMessage(language, activeTool.label).toLowerCase() })
+              : t("New fields will be assigned here")}
           </p>
         </div>
       </div>
@@ -1723,6 +1737,8 @@ function SaveStatusIndicator({
   saveError: string | null;
   saveState: SaveState;
 }) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const isError = saveState === "error" && saveError;
   const isSaving = saveState === "saving";
 
@@ -1767,10 +1783,10 @@ function SaveStatusIndicator({
       </span>
       <div className="min-w-0">
         <p className="font-bold text-(--fg)">
-          {isError ? "Save failed" : isSaving ? "Saving..." : "Saved"}
+          {t(isError ? "Save failed" : isSaving ? "Saving..." : "Saved")}
         </p>
         {saveError ? (
-          <p className="truncate text-xs text-(--danger)">{saveError}</p>
+          <p className="truncate text-xs text-(--danger)">{signingErrorMessage(language, saveError)}</p>
         ) : null}
       </div>
       {isError ? (
@@ -1779,7 +1795,7 @@ function SaveStatusIndicator({
           onClick={onRetrySave}
           type="button"
         >
-          Retry
+          {t("Retry")}
         </button>
       ) : null}
     </div>
@@ -1798,6 +1814,8 @@ function FieldEditor({
   onSignerChange,
   signers,
 }: FieldEditorProps) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const tool = getFieldTool(field.type);
   const isOptionalField = canBeOptional(field.type);
   // What is being typed, kept as typed. The field itself holds the tidied
@@ -1822,18 +1840,18 @@ function FieldEditor({
   const labelId = `${editorId}-label`;
 
   return (
-    <section aria-label="Field settings" role="region">
+    <section aria-label={t("Field settings")} role="region">
       <div className="px-1">
-        <p className="section-eyebrow">Field settings</p>
+        <p className="section-eyebrow">{t("Field settings")}</p>
         <p className="mt-1 text-base font-extrabold text-(--fg)">
-          {tool.label}
+          {signingErrorMessage(language, tool.label)}
         </p>
       </div>
 
       <div className="mt-4 space-y-4">
         <div>
           <p className="px-1 text-[0.8125rem] font-semibold text-(--secondary)">
-            Assigned to
+            {t("Assigned to")}
           </p>
           <div className="mt-2 grid gap-2">
             {signers.map((signer) => {
@@ -1869,7 +1887,7 @@ function FieldEditor({
               className="block px-1 text-[0.8125rem] font-semibold text-(--secondary)"
               htmlFor={optionsId}
             >
-              Choices
+              {t("Choices")}
             </label>
             <textarea
               aria-describedby={`${optionsId}-help`}
@@ -1879,7 +1897,7 @@ function FieldEditor({
                 setOptionsDraft(event.target.value);
                 onSetOptions(parseOptionLines(event.target.value));
               }}
-              placeholder={"Yes\nNo\nNot sure"}
+              placeholder={t("Yes\nNo\nNot sure")}
               spellCheck={false}
               value={shownOptions}
             />
@@ -1892,8 +1910,11 @@ function FieldEditor({
               id={`${optionsId}-help`}
             >
               {optionCount < 2
-                ? "One choice per line. Add at least two."
-                : `One choice per line. ${String(optionCount)} of up to ${String(MAX_FIELD_OPTIONS)}. The signer picks one.`}
+                ? t("One choice per line. Add at least two.")
+                : t("One choice per line. {count} of up to {max}. The signer picks one.", {
+                    count: optionCount,
+                    max: MAX_FIELD_OPTIONS,
+                  })}
             </p>
           </div>
         ) : null}
@@ -1904,7 +1925,7 @@ function FieldEditor({
               className="block px-1 text-[0.8125rem] font-semibold text-(--secondary)"
               htmlFor={labelId}
             >
-              What this button means
+              {t("What this button means")}
             </label>
             <input
               aria-describedby={`${labelId}-help`}
@@ -1917,7 +1938,7 @@ function FieldEditor({
                   toWellFormedText(event.target.value).trim() || undefined,
                 );
               }}
-              placeholder="Yes"
+              placeholder={t("Yes")}
               value={shownLabel}
             />
             <p
@@ -1929,8 +1950,8 @@ function FieldEditor({
               id={`${labelId}-help`}
             >
               {groupSize < 2
-                ? "A radio button needs at least one more in its group."
-                : `${String(groupSize)} buttons in this group. The signer picks one.`}
+                ? t("A radio button needs at least one more in its group.")
+                : t("{count} buttons in this group. The signer picks one.", { count: groupSize })}
             </p>
             <button
               className="btn-quiet mt-2 w-full"
@@ -1938,7 +1959,7 @@ function FieldEditor({
               onClick={onAddRadioButton}
               type="button"
             >
-              + Add a button to this group
+              {t("+ Add a button to this group")}
             </button>
           </div>
         ) : null}
@@ -1946,7 +1967,7 @@ function FieldEditor({
         {field.type === "date" ? (
           <div>
             <p className="px-1 text-[0.8125rem] font-semibold text-(--secondary)">
-              Stamps
+              {t("Stamps")}
             </p>
             <div className="segmented mt-2 flex w-full">
               {dateFormats.map((format) => (
@@ -1957,12 +1978,12 @@ function FieldEditor({
                   onClick={() => onSetDateFormat(format)}
                   type="button"
                 >
-                  {dateFormatLabels[format]}
+                  {signingErrorMessage(language, dateFormatLabels[format])}
                 </button>
               ))}
             </div>
             <p className="mt-1.5 px-1 text-xs leading-5 text-(--tertiary)">
-              Filled in when the signer signs, in their time zone. For example:{" "}
+              {t("Filled in when the signer signs, in their time zone. For example:")}{" "}
               {formatSigningDate(
                 Date.UTC(2026, 10, 19, 14, 30),
                 0,
@@ -1975,16 +1996,16 @@ function FieldEditor({
         {isOptionalField ? (
           <div>
             <p className="px-1 text-[0.8125rem] font-semibold text-(--secondary)">
-              {field.type === "radio" ? "Required (whole group)" : "Required"}
+              {t(field.type === "radio" ? "Required (whole group)" : "Required")}
             </p>
             <div className="segmented mt-2 flex w-full">
               {[
                 {
-                  label: "Required",
+                  label: t("Required"),
                   value: true,
                 },
                 {
-                  label: "Optional",
+                  label: t("Optional"),
                   value: false,
                 },
               ].map((option) => (
@@ -2008,7 +2029,7 @@ function FieldEditor({
           type="button"
           variant="ghost"
         >
-          Delete
+          {t("Delete")}
         </Button>
       </div>
     </section>

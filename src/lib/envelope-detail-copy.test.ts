@@ -9,6 +9,17 @@ import {
   describeEnvelopeDeadline,
 } from "./envelope-detail-copy.ts";
 
+test("Spanish reminder copy keeps the cadence and embedded delivery distinction", () => {
+  assert.equal(
+    describeAutomaticReminders({ language: "es", reminderIntervalDays: 3 }),
+    "Recordatorios automáticos: cada 3 días.",
+  );
+  assert.match(
+    describeAutomaticReminders({ delivery: "embedded", language: "es", reminderIntervalDays: 3 }),
+    /firma integrada/,
+  );
+});
+
 test("copy recipient status copy distinguishes terminal outcomes from pending delivery (issue #238)", () => {
   assert.equal(
     describeCopyRecipientDelivery("draft"),

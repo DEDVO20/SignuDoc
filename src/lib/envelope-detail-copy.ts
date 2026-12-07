@@ -1,5 +1,7 @@
 import type { EnvelopeDelivery } from "./schemas/envelope.ts";
 import { formatReminderInterval } from "./services/reminders.ts";
+import type { SignerLanguage } from "./signer-language.ts";
+import { signingMessage } from "./signing-messages.ts";
 import type { EnvelopeStatus } from "./types/domain.ts";
 
 /**
@@ -27,15 +29,20 @@ export function describeCopyRecipientDelivery(status: EnvelopeStatus): string {
  */
 export function describeAutomaticReminders(input: {
   delivery?: EnvelopeDelivery;
+  language?: SignerLanguage;
   reminderIntervalDays: number | null;
 }): string {
+  const language = input.language ?? "en";
+  const t = signingMessage.bind(null, language);
   if (input.delivery === "embedded") {
-    return "SignuDoc does not send automatic reminders for embedded envelopes.";
+    return t("SignuDoc does not send automatic reminders for embedded envelopes.");
   }
 
   return input.reminderIntervalDays === null
-    ? "Automatic reminders are off."
-    : `Automatic reminders: ${formatReminderInterval(input.reminderIntervalDays).toLowerCase()}.`;
+    ? t("Automatic reminders are off.")
+    : t("Automatic reminders: {interval}.", {
+        interval: formatReminderInterval(input.reminderIntervalDays, language).toLowerCase(),
+      });
 }
 
 /** Whether the sender can open and save an automatic reminder schedule. */

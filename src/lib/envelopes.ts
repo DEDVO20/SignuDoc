@@ -1208,10 +1208,6 @@ function buildInClausePlaceholders(length: number, startAt = 1): string {
   ).join(", ");
 }
 
-function pluralize(count: number, singular: string, plural = `${singular}s`) {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
 function formatShortDate(timestamp: number, language: SignerLanguage): string {
   const formatter = language === "es" ? spanishShortDateFormatter : shortDateFormatter;
   return formatter.format(new Date(timestamp * 1000));
@@ -1820,7 +1816,8 @@ function describeProviderSignature(metadata: unknown): string | null {
   }`;
 }
 
-export function buildTimelineDescription(event: AuditEventRecord): string {
+export function buildTimelineDescription(event: AuditEventRecord, language: SignerLanguage = "en"): string {
+  const t = signingMessage.bind(null, language);
   const signerName =
     typeof event.metadata?.signerName === "string"
       ? event.metadata.signerName
@@ -1838,9 +1835,9 @@ export function buildTimelineDescription(event: AuditEventRecord): string {
 
   switch (event.event) {
     case "copied":
-      return "Copied from an earlier envelope";
+      return t("Copied from an earlier envelope");
     case "created":
-      return "Envelope created";
+      return t("Envelope created");
     case "sent": {
       // A first step of several signers names them all.
       const stepEntries: unknown[] = Array.isArray(event.metadata?.stepSigners)
@@ -1864,10 +1861,10 @@ export function buildTimelineDescription(event: AuditEventRecord): string {
 
       return stepSigners.length > 1
         ? `Sent to ${joinNames(stepSigners)} ${stepHasApprover ? "at the same time" : "to sign at the same time"}`
-        : `Sent to ${targetLabel}`;
+        : t("Sent to {name}", { name: targetLabel });
     }
     case "viewed":
-      return `Viewed by ${targetLabel}`;
+      return t("Viewed by {name}", { name: targetLabel });
     case "signed":
       return typeof event.metadata?.part11 === "object" &&
         event.metadata.part11 !== null &&
@@ -1876,49 +1873,49 @@ export function buildTimelineDescription(event: AuditEventRecord): string {
         ? `Signed by ${targetLabel} (${signatureMeaningLabel(parseSignatureMeaning(event.metadata.part11.meaning)) ?? event.metadata.part11.meaning}, password given again)`
         : describeProviderSignature(event.metadata)
           ? `Signed by ${targetLabel} ${describeProviderSignature(event.metadata)!}`
-          : `Signed by ${targetLabel}`;
+          : t("Signed by {name}", { name: targetLabel });
     case "declined":
       return declineReason
         ? `Declined by ${targetLabel} — ${declineReason}`
-        : `Declined by ${targetLabel}`;
+        : t("Declined by {name}", { name: targetLabel });
     case "approved":
-      return `Approved by ${targetLabel}`;
+      return t("Approved by {name}", { name: targetLabel });
     case "rejected":
       return declineReason
         ? `Rejected by ${targetLabel} — ${declineReason}`
-        : `Rejected by ${targetLabel}`;
+        : t("Rejected by {name}", { name: targetLabel });
     case "reminded_manual":
-      return `Manual reminder sent to ${targetLabel}`;
+      return t("Manual reminder sent to {name}", { name: targetLabel });
     case "reminded_auto":
-      return `Automatic reminder sent to ${targetLabel}`;
+      return t("Automatic reminder sent to {name}", { name: targetLabel });
     case "consented":
-      return `${targetLabel} agreed to use electronic records and signatures`;
+      return t("{name} agreed to use electronic records and signatures", { name: targetLabel });
     case "verified":
-      return `${targetLabel} confirmed their identity`;
+      return t("{name} confirmed their identity", { name: targetLabel });
     case "verification_failed":
       // A Part 11 envelope is opened with the signer's account email and
       // password, not a code; the CSV keeps the method either way.
       return event.metadata?.method === "account"
-        ? `Wrong account email or password entered for ${targetLabel}`
-        : `Wrong identity code entered for ${targetLabel}`;
+        ? t("Wrong account email or password entered for {name}", { name: targetLabel })
+        : t("Wrong identity code entered for {name}", { name: targetLabel });
     case "email_sent":
       return typeof event.metadata?.recipient === "string"
-        ? `Email accepted for delivery to ${event.metadata.recipient}`
-        : "Email accepted for delivery";
+        ? t("Email accepted for delivery to {email}", { email: event.metadata.recipient })
+        : t("Email accepted for delivery");
     case "completed":
-      return "Final signed PDF and certificate generated";
+      return t("Final signed PDF and certificate generated");
     case "voided":
       return declineReason
         ? `Envelope voided by sender — ${declineReason}`
-        : "Envelope voided by sender";
+        : t("Envelope voided by sender");
     case "reauthentication_failed":
-      return `Wrong password given while signing for ${targetLabel}`;
+      return t("Wrong password given while signing for {name}", { name: targetLabel });
     case "deadline_changed":
       return typeof event.metadata?.expiresAt === "number"
         ? `Deadline set to ${formatDeadline(event.metadata.expiresAt)}`
-        : "Deadline changed";
+        : t("Deadline changed");
     case "expired":
-      return "Deadline passed before everyone signed";
+      return t("Deadline passed before everyone signed");
     case "signer_corrected":
       return describeSignerCorrectedEvent(event.metadata);
     default:
@@ -1930,19 +1927,21 @@ function buildDetailSignerStatusDetail(
   envelope: EnvelopeRecord,
   signer: PersistedSignerRecord,
   previousSignerName?: string,
+  language: SignerLanguage = "en",
 ): EnvelopeDetailSignerView["statusDetail"] {
+  const t = signingMessage.bind(null, language);
   const approver = signer.role === "approver";
 
   if (signer.status === "signed" && signer.signedAt) {
     return {
-      label: approver ? "Approved" : "Signed",
+      label: approver ? t("Approved") : t("Signed"),
       timestamp: signer.signedAt,
     };
   }
 
   if (signer.status === "declined" && signer.declinedAt) {
     return {
-      label: approver ? "Rejected" : "Declined",
+      label: approver ? t("Rejected") : t("Declined"),
       timestamp: signer.declinedAt,
     };
   }
@@ -1951,87 +1950,89 @@ function buildDetailSignerStatusDetail(
     const sentAt = signer.lastNotifiedAt ?? signer.turnStartedAt;
     if (envelope.status === "voided") {
       return sentAt
-        ? { label: "Notified", timestamp: sentAt }
-        : { label: "Notified before void" };
+        ? { label: t("Notified"), timestamp: sentAt }
+        : { label: t("Notified before void") };
     }
 
-    return sentAt ? { label: "Sent", timestamp: sentAt } : undefined;
+    return sentAt ? { label: t("Sent"), timestamp: sentAt } : undefined;
   }
 
   if (envelope.status === "draft") {
     return {
       label: previousSignerName
-        ? `Ready to notify after ${previousSignerName}`
-        : "Ready to notify after send",
+        ? t("Ready to notify after {name}", { name: previousSignerName })
+        : t("Ready to notify after send"),
     };
   }
 
-  return { label: "No notification sent" };
+  return { label: t("No notification sent") };
 }
 
 export function buildDetailSignerMetaLabel(
   envelope: EnvelopeRecord,
   signer: PersistedSignerRecord,
   assignedFieldCount: number,
+  language: SignerLanguage = "en",
 ): string {
+  const t = signingMessage.bind(null, language);
   const approver = signer.role === "approver";
 
   if (envelope.status === "voided" && signer.status === "notified") {
     return approver
-      ? "Last notified approver before void"
-      : "Last notified signer before void";
+      ? t("Last notified approver before void")
+      : t("Last notified signer before void");
   }
 
   // A decline ends everyone's turn, including others in the same step, so
   // their card says where they stood, as the certificate does (issue #242).
   if (envelope.status === "declined" && signer.status === "notified") {
     return approver
-      ? "Awaiting approval when envelope was declined"
-      : "Awaiting signature when envelope was declined";
+      ? t("Awaiting approval when envelope was declined")
+      : t("Awaiting signature when envelope was declined");
   }
 
   if (signer.status === "declined" && signer.declineReason) {
-    return `${approver ? "Rejection" : "Decline"} reason: ${signer.declineReason}`;
+    return t(approver ? "Rejection reason: {reason}" : "Decline reason: {reason}", { reason: signer.declineReason });
   }
 
   // An approver has no fields to count.
   if (approver) {
     if (envelope.status === "declined" && signer.status === "pending") {
-      return "Skipped after decline";
+      return t("Skipped after decline");
     }
 
     if (envelope.status === "voided" && signer.status === "pending") {
-      return "Not reached before void";
+      return t("Not reached before void");
     }
 
     if (signer.status === "signed") {
-      return "Approved";
+      return t("Approved");
     }
 
     if (signer.status === "declined") {
-      return "Rejected";
+      return t("Rejected");
     }
 
-    return signer.status === "notified" ? "Current approver" : "Approver";
+    return signer.status === "notified" ? t("Current approver") : t("Approver");
   }
 
   if (envelope.status === "declined" && signer.status === "pending") {
-    return "Skipped after decline";
+    return t("Skipped after decline");
   }
 
   if (envelope.status === "voided" && signer.status === "pending") {
-    return "Not reached before void";
+    return t("Not reached before void");
   }
 
   if (signer.status === "signed") {
-    return `${pluralize(assignedFieldCount, "field")} completed`;
+    return t(assignedFieldCount === 1 ? "{count} field completed" : "{count} fields completed", { count: assignedFieldCount });
   }
 
   if (signer.status === "notified") {
-    return "Current signer";
+    return t("Current signer");
   }
 
-  return `${pluralize(assignedFieldCount, "field")} assigned`;
+  return t(assignedFieldCount === 1 ? "{count} field assigned" : "{count} fields assigned", { count: assignedFieldCount });
 }
 
 /** One page of a dashboard list, newest first. */
@@ -2291,7 +2292,7 @@ export async function getEnvelopeDetailDataForUser(
     typeof event.metadata?.expiresAt === "number"
       ? { deadlineAt: event.metadata.expiresAt }
       : {}),
-    description: buildTimelineDescription(event),
+    description: buildTimelineDescription(event, getSignerLanguage()),
     id: event.id,
     timestamp: event.createdAt,
     tone: TIMELINE_TONE_MAP[event.event],
@@ -2325,6 +2326,7 @@ export async function getEnvelopeDetailDataForUser(
         envelope,
         signer,
         fieldCountsBySigner.get(signer.id) ?? 0,
+        getSignerLanguage(),
       ),
       name: signer.name,
       order: signer.signOrder,
@@ -2334,6 +2336,7 @@ export async function getEnvelopeDetailDataForUser(
         envelope,
         signer,
         previousSignerName,
+        getSignerLanguage(),
       ),
       step,
     };

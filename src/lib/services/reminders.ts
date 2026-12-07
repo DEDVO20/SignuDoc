@@ -1,4 +1,6 @@
 import { MANUAL_NUDGE_COOLDOWN_SECONDS } from "../types/domain.ts";
+import type { SignerLanguage } from "../signer-language.ts";
+import { signingMessage } from "../signing-messages.ts";
 
 export function getManualNudgeAvailableAt(lastNudgedAt: number): number {
   return lastNudgedAt + MANUAL_NUDGE_COOLDOWN_SECONDS;
@@ -26,18 +28,22 @@ const reminderAvailabilityFormatter = new Intl.DateTimeFormat("en-US", {
 const SECONDS_PER_DAY = 24 * 60 * 60;
 
 /** "Off", "Every day", "Every 3 days", "Every week". */
-export function formatReminderInterval(intervalDays: number | null): string {
+export function formatReminderInterval(
+  intervalDays: number | null,
+  language: SignerLanguage = "en",
+): string {
+  const t = signingMessage.bind(null, language);
   if (intervalDays === null) {
-    return "Off";
+    return t("Off");
   }
 
   if (intervalDays === 1) {
-    return "Every day";
+    return t("Every day");
   }
 
   return intervalDays === 7
-    ? "Every week"
-    : `Every ${String(intervalDays)} days`;
+    ? t("Every week")
+    : t("Every {days} days", { days: intervalDays });
 }
 
 /**

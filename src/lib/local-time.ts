@@ -6,6 +6,8 @@
 // and exports keep UTC: one copy of each is read by people in different
 // places.
 
+import type { SignerLanguage } from "./signer-language.ts";
+
 export type LocalTimeFormat =
   /** "December 18, 2026" */
   | "date"
@@ -43,12 +45,13 @@ const formatters = new Map<string, Intl.DateTimeFormat>();
 function formatterFor(
   format: LocalTimeFormat,
   timeZone: string,
+  language: SignerLanguage,
 ): Intl.DateTimeFormat {
-  const key = `${format} ${timeZone}`;
+  const key = `${language} ${format} ${timeZone}`;
   let formatter = formatters.get(key);
 
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-US", {
+    formatter = new Intl.DateTimeFormat(language === "es" ? "es-CO" : "en-US", {
       ...FORMAT_OPTIONS[format],
       timeZone,
     });
@@ -67,9 +70,10 @@ export function formatLocalTime(
   unixTimestamp: number,
   format: LocalTimeFormat,
   timeZone: string,
+  language: SignerLanguage = "en",
 ): string {
   return (
-    formatterFor(format, timeZone)
+    formatterFor(format, timeZone, language)
       .format(new Date(unixTimestamp * 1000))
       // Some versions put a narrow no-break space before "PM".
       .replace(/[\u202f\u00a0]/g, " ")

@@ -1,3 +1,6 @@
+"use client";
+
+import { useSigningMessages } from "@/components/signing/signing-language-provider";
 import Link from "next/link";
 import type { MouseEvent, ReactNode } from "react";
 
@@ -32,7 +35,8 @@ export function CanvasShell({
   stepLabel,
   title,
 }: CanvasShellProps) {
-  const nextButtonLabel = nextLoading ? "Loading..." : (nextLabel ?? "Next");
+  const t = useSigningMessages();
+  const nextButtonLabel = nextLoading ? t("Loading...") : (nextLabel ?? t("Next"));
 
   return (
     <div className="min-h-screen bg-(--page)">

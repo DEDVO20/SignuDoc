@@ -1,5 +1,8 @@
 "use client";
 
+import { useSigningLanguage, useSigningMessages } from "@/components/signing/signing-language-provider";
+import { signingErrorMessage, type SigningTranslator } from "@/lib/signing-messages";
+
 import { useEffect, useRef, useState } from "react";
 
 import { DocumentThumbnail } from "@/components/shared/document-thumbnail";
@@ -75,19 +78,15 @@ type SendPhase = "error" | "idle" | "sending";
 
 type SignatureLevel = "advanced" | "qualified" | "simple";
 
-function describeSignatureLevel(level: SignatureLevel, providerName: string) {
+function describeSignatureLevel(level: SignatureLevel, providerName: string, t: SigningTranslator) {
   switch (level) {
     case "advanced":
-      return `Advanced electronic signatures through ${providerName}`;
+      return t("Advanced electronic signatures through {provider}", { provider: providerName });
     case "qualified":
-      return `Qualified electronic signatures through ${providerName}`;
+      return t("Qualified electronic signatures through {provider}", { provider: providerName });
     default:
-      return "SignuDoc signatures";
+      return t("SignuDoc signatures");
   }
-}
-
-function buildSuccessMessage(firstSignerName: string) {
-  return `Envelope sent. ${firstSignerName} has been notified.`;
 }
 
 export function ReviewShell({
@@ -95,6 +94,8 @@ export function ReviewShell({
   initialState,
   record,
 }: ReviewShellProps) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const [deadlineDays, setDeadlineDays] = useState<number>(
     DEFAULT_ENVELOPE_DEADLINE_DAYS,
   );
@@ -180,11 +181,13 @@ export function ReviewShell({
       }
 
       const notifiedSignerName =
-        payload?.notifiedSignerName?.trim() || firstSigner?.name || "Signer 1";
+        payload?.notifiedSignerName?.trim() ||
+        firstSigner?.name ||
+        t("Signer {order}", { order: 1 });
       const redirectPath = payload?.redirectPath || `/envelopes/${envelopeId}`;
 
       setIsConfirmationOpen(false);
-      setNotice(buildSuccessMessage(notifiedSignerName));
+      setNotice(t("Envelope sent. {name} has been notified.", { name: notifiedSignerName }));
       setSendPhase("idle");
 
       // The sender waits for no email: they choose to sign now or later.
@@ -210,8 +213,8 @@ export function ReviewShell({
     return (
       <div className="space-y-5">
         <PageHeader
-          description="Step 4 of 4 - Review and send"
-          title="New envelope"
+          description={t("Step 4 of 4 - Review and send")}
+          title={t("New envelope")}
         />
         <StepIndicator current={4} steps={envelopeSteps} />
         <StatusPanel
@@ -220,11 +223,11 @@ export function ReviewShell({
               onClick={() => window.location.reload()}
               variant="secondary"
             >
-              Retry
+              {t("Retry")}
             </ShellButton>
           }
-          description="We couldn't load this draft summary. Try again after checking the earlier steps."
-          title="Couldn't load the review summary"
+          description={t("We couldn't load this draft summary. Try again after checking the earlier steps.")}
+          title={t("Couldn't load the review summary")}
           tone="error"
         />
       </div>
@@ -235,18 +238,18 @@ export function ReviewShell({
     return (
       <div className="space-y-5">
         <PageHeader
-          description="Step 4 of 4 - Review and send"
-          title="New envelope"
+          description={t("Step 4 of 4 - Review and send")}
+          title={t("New envelope")}
         />
         <StepIndicator current={4} steps={envelopeSteps} />
         <StatusPanel
           action={{
             href: `/envelopes/${envelopeId}/prepare`,
-            label: "Back to prepare",
+            label: t("Back to prepare"),
           }}
-          description="Add signers and place fields before you review the final summary for this envelope."
-          eyebrow="Incomplete draft"
-          title="Nothing to review yet"
+          description={t("Add signers and place fields before you review the final summary for this envelope.")}
+          eyebrow={t("Incomplete draft")}
+          title={t("Nothing to review yet")}
         />
       </div>
     );
@@ -280,8 +283,8 @@ export function ReviewShell({
   return (
     <div className="space-y-5">
       <PageHeader
-        description="Step 4 of 4 - Review and send"
-        title="New envelope"
+        description={t("Step 4 of 4 - Review and send")}
+        title={t("New envelope")}
       />
 
       <StepIndicator current={4} steps={envelopeSteps} />
@@ -290,7 +293,7 @@ export function ReviewShell({
         <section className="notice notice-success" role="status">
           <p>{notice}</p>
           <p className="mt-0.5 font-medium text-(--secondary)">
-            Opening the envelope detail view...
+            {t("Opening the envelope detail view...")}
           </p>
         </section>
       ) : null}
@@ -302,7 +305,7 @@ export function ReviewShell({
       >
         <div className="grid gap-5 lg:grid-cols-[minmax(0,0.4fr)_minmax(0,0.6fr)]">
           <article className="well flex flex-col gap-5 p-5 sm:p-6">
-            <p className="section-eyebrow">Document</p>
+            <p className="section-eyebrow">{t("Document")}</p>
             <div className="flex h-56 items-center justify-center">
               <DocumentThumbnail
                 envelopeId={envelopeId}
@@ -314,8 +317,7 @@ export function ReviewShell({
                 {activeRecord.title}
               </h2>
               <p className="text-sm leading-6 text-(--secondary)">
-                {activeRecord.filename} - {activeRecord.pageCount} pages -{" "}
-                {activeRecord.sizeLabel}
+                {t("{filename} - {count} pages - {size}", { filename: activeRecord.filename, count: activeRecord.pageCount, size: activeRecord.sizeLabel })}
               </p>
             </div>
           </article>
@@ -323,10 +325,10 @@ export function ReviewShell({
           <article className="min-w-0">
             <div className="flex items-center justify-between gap-3 px-1">
               <h2 className="text-lg font-extrabold text-(--fg)">
-                Signing order
+                {t("Signing order")}
               </h2>
               <span className="pill pill-neutral">
-                {describeSigningOrderCount(activeRecord.signers)}
+                {describeSigningOrderCount(activeRecord.signers, language)}
               </span>
             </div>
 
@@ -372,14 +374,14 @@ export function ReviewShell({
                               className="size-2 rounded-full"
                               style={{ backgroundColor: palette.color }}
                             />
-                            Signer {signer.order}
-                            {signer.role === "approver" ? " · Approver" : ""}
+                            {t("Signer {order}", { order: signer.order })}
+                            {signer.role === "approver" ? ` · ${t("Approver")}` : ""}
                           </span>
                         </div>
 
                         {signer.role === "approver" ? (
                           <p className="mt-2 text-sm leading-6 text-(--tertiary)">
-                            Approves or rejects the document. No fields.
+                            {t("Approves or rejects the document. No fields.")}
                           </p>
                         ) : (
                           <p
@@ -389,7 +391,7 @@ export function ReviewShell({
                                 : "font-semibold text-(--danger)"
                             }`}
                           >
-                            {formatSignerFieldSummary(signer.fieldSummaries)}
+                            {formatSignerFieldSummary(signer.fieldSummaries, t)}
                           </p>
                         )}
                       </div>
@@ -402,7 +404,7 @@ export function ReviewShell({
             {activeRecord.copyRecipients.length > 0 ? (
               <div className="well mt-3 p-4">
                 <p className="text-[0.9375rem] font-bold text-(--fg)">
-                  Copies when everyone has signed
+                  {t("Copies when everyone has signed")}
                 </p>
                 <ul className="mt-2 space-y-1 text-sm leading-6 text-(--secondary)">
                   {activeRecord.copyRecipients.map((recipient) => (
@@ -416,15 +418,15 @@ export function ReviewShell({
 
             <p className="notice notice-accent mt-4 font-medium">
               {signsAtTheSameTime
-                ? "After you send, everyone numbered 1 receives an email with a link to sign. Signers with the same number sign at the same time, and the next number is invited once they have all signed."
-                : "After you send, Signer 1 will receive an email with a link to sign. Each signer is notified in order after the previous signer completes."}
+                ? t("After you send, everyone numbered 1 receives an email with a link to sign. Signers with the same number sign at the same time, and the next number is invited once they have all signed.")
+                : t("After you send, Signer 1 will receive an email with a link to sign. Each signer is notified in order after the previous signer completes.")}
             </p>
 
             <div className="well mt-4 p-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="grid gap-1.5">
                   <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                    Signing deadline
+                    {t("Signing deadline")}
                   </span>
                   <select
                     className="field-input"
@@ -436,14 +438,14 @@ export function ReviewShell({
                   >
                     {ENVELOPE_DEADLINE_DAY_OPTIONS.map((days) => (
                       <option key={days} value={days}>
-                        {days} days
+                        {t("{days} days", { days })}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label className="grid gap-1.5">
                   <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                    Automatic reminders
+                    {t("Automatic reminders")}
                   </span>
                   <select
                     className="field-input"
@@ -457,19 +459,17 @@ export function ReviewShell({
                     }
                     value={reminderDays ?? "off"}
                   >
-                    <option value="off">{formatReminderInterval(null)}</option>
+                    <option value="off">{t("Off")}</option>
                     {ENVELOPE_REMINDER_DAY_OPTIONS.map((days) => (
                       <option key={days} value={days}>
-                        {formatReminderInterval(days)}
+                        {formatReminderInterval(days, language)}
                       </option>
                     ))}
                   </select>
                 </label>
               </div>
               <p className="mt-3 text-sm leading-6 text-(--secondary)">
-                Signing links stop working at the deadline. Reminders go to the
-                signer whose turn it is until they sign. You can change both
-                later from the envelope.
+                {t("Signing links stop working at the deadline. Reminders go to the signer whose turn it is until they sign. You can change both later from the envelope.")}
               </p>
             </div>
 
@@ -477,7 +477,7 @@ export function ReviewShell({
               <div className="well mt-4 p-4">
                 <label className="grid gap-1.5">
                   <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                    Signature type
+                    {t("Signature type")}
                   </span>
                   <select
                     className="field-input"
@@ -493,6 +493,7 @@ export function ReviewShell({
                           {describeSignatureLevel(
                             level,
                             record.signingProvider!.name,
+                            t,
                           )}
                         </option>
                       ),
@@ -501,14 +502,12 @@ export function ReviewShell({
                 </label>
                 <p className="mt-3 text-sm leading-6 text-(--secondary)">
                   {signatureLevel === "simple"
-                    ? "Signers sign here, and the finished PDF is sealed by this install."
-                    : `Each signer proves who they are at ${record.signingProvider.name} and signs with a certificate in their own name. ${signatureLevel === "qualified" ? "A qualified signature needs a qualified certificate, which not every signer has. " : ""}Which type a document needs is a legal question; this is not legal advice.`}
+                    ? t("Signers sign here, and the finished PDF is sealed by this install.")
+                    : [t("Each signer proves who they are at {provider} and signs with a certificate in their own name.", { provider: record.signingProvider.name }), ...(signatureLevel === "qualified" ? [t("A qualified signature needs a qualified certificate, which not every signer has.")] : []), t("Which type a document needs is a legal question; this is not legal advice.")].join(" ")}
                 </p>
                 {providerLevelBlocked ? (
                   <p className="notice notice-danger mt-3" role="alert">
-                    These signatures are added one after another, so signers
-                    cannot sign at the same time. Give each signer their own
-                    step, or choose SignuDoc signatures.
+                    {t("These signatures are added one after another, so signers cannot sign at the same time. Give each signer their own step, or choose SignuDoc signatures.")}
                   </p>
                 ) : null}
               </div>
@@ -518,7 +517,7 @@ export function ReviewShell({
 
         {disabledReason ? (
           <div className="notice notice-danger mt-5" role="alert">
-            <p>{disabledReason}</p>
+            <p>{signingErrorMessage(language, disabledReason)}</p>
           </div>
         ) : null}
 
@@ -527,10 +526,10 @@ export function ReviewShell({
             href={`/envelopes/${envelopeId}/prepare`}
             variant="secondary"
           >
-            ← Back
+            {t("← Back")}
           </ShellButton>
           <ShellButton disabled={!canSend} onClick={openConfirmation}>
-            Send envelope
+            {t("Send envelope")}
           </ShellButton>
         </div>
       </section>
@@ -541,8 +540,11 @@ export function ReviewShell({
           errorMessage={sendPhase === "error" ? sendError : null}
           firstSignerName={
             firstStepNames.length > 1
-              ? `${firstStepNames.slice(0, -1).join(", ")} and ${firstStepNames[firstStepNames.length - 1]}`
-              : (firstSigner?.name ?? "Signer 1")
+              ? t("{list} and {last}", {
+                  list: firstStepNames.slice(0, -1).join(", "),
+                  last: firstStepNames[firstStepNames.length - 1],
+                })
+              : (firstSigner?.name ?? t("Signer {order}", { order: 1 }))
           }
           firstStepSize={firstStepNames.length}
           isSending={sendPhase === "sending"}
@@ -553,6 +555,7 @@ export function ReviewShell({
               ? describeSignatureLevel(
                   signatureLevel,
                   record.signingProvider.name,
+                  t,
                 )
               : null
           }
@@ -591,6 +594,8 @@ type SignNowDialogProps = {
  * and may sign now. Either way their invitation has already been emailed.
  */
 function SignNowDialog({ emailed, onLater, onSignNow }: SignNowDialogProps) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const [isLeaving, setIsLeaving] = useState(false);
 
   function leave(action: () => void) {
@@ -614,21 +619,16 @@ function SignNowDialog({ emailed, onLater, onSignNow }: SignNowDialogProps) {
       <DialogContent className="max-w-md sm:p-8" showCloseButton={false}>
         <div className="space-y-4">
           <DialogHeader className="space-y-3">
-            <DialogTitle>You are a signer on this document</DialogTitle>
+            <DialogTitle>{t("You are a signer on this document")}</DialogTitle>
             <DialogDescription asChild>
               <div className="space-y-3 text-sm leading-6 text-(--secondary)">
                 {emailed ? (
                   <p>
-                    Sign it now in this browser, or later from the signing email
-                    we sent you. Signing now asks for the same checks as the
-                    emailed link.
+                    {t("Sign it now in this browser, or later from the signing email we sent you. Signing now asks for the same checks as the emailed link.")}
                   </p>
                 ) : (
                   <p>
-                    We could not email you your signing link. Sign it now in
-                    this browser, or send yourself a reminder later from the
-                    envelope page. Signing now asks for the same checks as an
-                    emailed link.
+                    {t("We could not email you your signing link. Sign it now in this browser, or send yourself a reminder later from the envelope page. Signing now asks for the same checks as an emailed link.")}
                   </p>
                 )}
               </div>
@@ -641,10 +641,10 @@ function SignNowDialog({ emailed, onLater, onSignNow }: SignNowDialogProps) {
               onClick={() => leave(onLater)}
               variant="secondary"
             >
-              Later
+              {language === "es" ? "Más tarde" : "Later"}
             </ShellButton>
             <ShellButton disabled={isLeaving} onClick={() => leave(onSignNow)}>
-              Sign now
+              {t("Sign now")}
             </ShellButton>
           </div>
         </div>
@@ -675,11 +675,12 @@ type SendConfirmationDialogProps = {
 function describeSigningOrderPeople(
   signerCount: number,
   approverCount: number,
+  t: SigningTranslator,
 ): string {
-  const signers = `${signerCount} ${signerCount === 1 ? "signer" : "signers"}`;
+  const signers = t(signerCount === 1 ? "{count} signer" : "{count} signers", { count: signerCount });
 
   return approverCount > 0
-    ? `${signers} and ${approverCount} ${approverCount === 1 ? "approver" : "approvers"}`
+    ? t("{list} and {last}", { list: signers, last: t(approverCount === 1 ? "{count} approver" : "{count} approvers", { count: approverCount }) })
     : signers;
 }
 
@@ -696,6 +697,8 @@ function SendConfirmationDialog({
   signerCount,
   title,
 }: SendConfirmationDialogProps) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const [isPermittedUseConfirmed, setIsPermittedUseConfirmed] = useState(false);
   const peopleCount = signerCount + approverCount;
   const firstLabel = approverCount > 0 ? "person" : "signer";
@@ -712,23 +715,21 @@ function SendConfirmationDialog({
       <DialogContent className="max-w-md sm:p-8" showCloseButton={false}>
         <div className="space-y-4">
           <DialogHeader className="space-y-3">
-            <DialogTitle>Send this envelope?</DialogTitle>
+            <DialogTitle>{t("Send this envelope?")}</DialogTitle>
             <DialogDescription asChild>
               <div className="space-y-3 text-sm leading-6 text-(--secondary)">
                 <p>
-                  &quot;{title}&quot; will be sent to{" "}
-                  {describeSigningOrderPeople(signerCount, approverCount)}.{" "}
+                  {t('"{title}" will be sent to {people}.', { title, people: describeSigningOrderPeople(signerCount, approverCount, t) })}{" "}
                   {peopleCount === 1
-                    ? `${firstSignerName} will be notified immediately.`
+                    ? t("{name} will be notified immediately.", { name: firstSignerName })
                     : firstStepSize > 1
-                      ? `${firstSignerName} will be notified immediately, ${approverCount > 0 ? "to act" : "to sign"} at the same time.`
-                      : `The first ${firstLabel} (${firstSignerName}) will be notified immediately.`}{" "}
-                  The request expires in {deadlineDays} days.
+                      ? t("{names} will be notified immediately, {action} at the same time.", { names: firstSignerName, action: t(approverCount > 0 ? "to act" : "to sign") })
+                      : t("The first {role} ({name}) will be notified immediately.", { role: firstLabel, name: firstSignerName })}{" "}
+                  {t("The request expires in {days} days.", { days: deadlineDays })}
                 </p>
                 {signatureType ? (
                   <p>
-                    Signature type: {signatureType}. It cannot be changed once
-                    the envelope is sent.
+                    {t("Signature type: {type}. It cannot be changed once the envelope is sent.", { type: signatureType })}
                   </p>
                 ) : null}
               </div>
@@ -747,16 +748,14 @@ function SendConfirmationDialog({
                 }
               />
               <span className="text-sm leading-6 text-(--secondary)">
-                By sending, you confirm this document is an ordinary business
-                agreement and not a will, court order, legally required consumer
-                disclosure, or other{" "}
+                {t("By sending, you confirm this document is an ordinary business agreement and not a will, court order, legally required consumer disclosure, or other")}{" "}
                 <a
                   className="font-semibold text-(--accent-ink) underline decoration-[rgb(var(--accent-rgb)/0.35)] underline-offset-4"
                   href={PERMITTED_USE_PATH}
                   rel="noreferrer"
                   target="_blank"
                 >
-                  document that cannot be signed electronically
+                  {t("document that cannot be signed electronically")}
                 </a>
                 .
               </span>
@@ -765,7 +764,7 @@ function SendConfirmationDialog({
 
           {errorMessage ? (
             <div className="notice notice-danger" role="alert">
-              <p>{errorMessage}</p>
+              <p>{signingErrorMessage(language, errorMessage)}</p>
             </div>
           ) : null}
 
@@ -775,14 +774,14 @@ function SendConfirmationDialog({
               onClick={onCancel}
               variant="secondary"
             >
-              Cancel
+              {t("Cancel")}
             </ShellButton>
             <ShellButton
               disabled={!isPermittedUseConfirmed}
               loading={isSending}
               onClick={onConfirm}
             >
-              {isSending ? "Sending..." : "Send now"}
+              {isSending ? t("Sending...") : t("Send now")}
             </ShellButton>
           </div>
         </div>
@@ -791,12 +790,12 @@ function SendConfirmationDialog({
   );
 }
 
-function formatSignerFieldSummary(fields: readonly ReviewFieldSummaryLabel[]) {
+function formatSignerFieldSummary(fields: readonly ReviewFieldSummaryLabel[], t: SigningTranslator) {
   const fieldCount = fields.length;
 
   if (fieldCount === 0) {
-    return "No fields placed yet (0 fields)";
+    return t("No fields placed yet (0 fields)");
   }
 
-  return `(${fieldCount} field${fieldCount === 1 ? "" : "s"})`;
+  return t(fieldCount === 1 ? "({count} field)" : "({count} fields)", { count: fieldCount });
 }

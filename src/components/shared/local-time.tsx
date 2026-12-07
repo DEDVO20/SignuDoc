@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useSigningLanguage } from "@/components/signing/signing-language-provider";
 
 import { formatLocalTime, type LocalTimeFormat } from "@/lib/local-time";
 
@@ -34,6 +35,7 @@ export function LocalTime({
   format?: LocalTimeFormat;
   timestamp: number;
 }) {
+  const language = useSigningLanguage();
   const timeZone = useSyncExternalStore(
     subscribe,
     browserTimeZone,
@@ -43,7 +45,7 @@ export function LocalTime({
 
   return (
     <time dateTime={iso} title={iso}>
-      {formatLocalTime(timestamp, format, timeZone)}
+      {formatLocalTime(timestamp, format, timeZone, language)}
     </time>
   );
 }
