@@ -16,6 +16,7 @@ const invitation = (part11?: boolean) =>
   buildSigningInvitationEmail({
     branding: { ...HOSTED_BRANDING, productName: "Harbour Records" },
     envelopeTitle: "Batch record",
+    language: "en",
     part11,
     senderName: "Ada Admin",
     signerEmail: "pat@example.com",
@@ -62,6 +63,7 @@ test("an invitation to an address another signer shares names who it is for", ()
   const shared = buildSigningInvitationEmail({
     branding: { ...HOSTED_BRANDING, productName: "Harbour Records" },
     envelopeTitle: "Loan agreement",
+    language: "en",
     senderName: "Ada Admin",
     sharedAddress: true,
     signerEmail: "lee.family@example.com",
@@ -86,6 +88,43 @@ test("an invitation to an address another signer shares names who it is for", ()
     'Ada Admin requested your signature on "Batch record"',
   );
   assert.ok(!ordinary.textBody.includes("shares this email address"));
+});
+
+test("a Spanish approval invitation localizes the action and escapes HTML", () => {
+  const message = buildSigningInvitationEmail({
+    branding: HOSTED_BRANDING,
+    envelopeTitle: "Contrato <b>2026</b>",
+    expiresAt: Date.UTC(2026, 11, 12, 21, 20) / 1000,
+    language: "es",
+    role: "approver",
+    senderName: "Ana",
+    sharedAddress: true,
+    signerEmail: "pat@example.com",
+    signerName: "Pat",
+    signingUrl: "https://sign.example.com/sign/token",
+  });
+
+  assert.match(message.subject, /^Para Pat: Ana solicitó su aprobación/);
+  assert.match(message.textBody, /Revise y apruebe o rechace el documento/);
+  assert.match(message.textBody, /12 de diciembre de 2026/);
+  assert.match(message.htmlBody ?? "", /Contrato &lt;b&gt;2026&lt;\/b&gt;/);
+});
+
+test("a Spanish automatic reminder asks the recipient to sign", () => {
+  const message = buildSigningInvitationEmail({
+    branding: HOSTED_BRANDING,
+    envelopeTitle: "Contrato",
+    language: "es",
+    reminder: "automatic",
+    senderName: "Ana",
+    signerEmail: "pat@example.com",
+    signerName: "Pat",
+    signingUrl: "https://sign.example.com/sign/token",
+  });
+
+  assert.equal(message.subject, "Recordatorio de firma: «Contrato»");
+  assert.match(message.textBody, /Ana sigue esperando su firma/);
+  assert.match(message.htmlBody ?? "", /Revise y firme el documento/);
 });
 
 test("a subject names the signer only when their address is shared", () => {

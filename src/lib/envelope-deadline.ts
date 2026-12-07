@@ -93,18 +93,26 @@ export function nextSignerLinkExpiresAt(
     : turnStartsAt + SIGNING_LINK_TTL_SECONDS;
 }
 
-const deadlineFormatter = new Intl.DateTimeFormat("en-US", {
+const deadlineFormatOptions: Intl.DateTimeFormatOptions = {
   day: "numeric",
   hour: "numeric",
   minute: "2-digit",
   month: "long",
   timeZone: "UTC",
   year: "numeric",
-});
+};
 
 /** "December 12, 2026 at 9:20 PM UTC" */
-export function formatDeadline(unixTimestamp: number): string {
-  return `${deadlineFormatter
+const deadlineFormatter = new Intl.DateTimeFormat("en-US", deadlineFormatOptions);
+const spanishDeadlineFormatter = new Intl.DateTimeFormat("es-CO", deadlineFormatOptions);
+
+export function formatDeadline(
+  unixTimestamp: number,
+  language: "en" | "es" = "en",
+): string {
+  const formatter =
+    language === "es" ? spanishDeadlineFormatter : deadlineFormatter;
+  return `${formatter
     .format(new Date(unixTimestamp * 1000))
     .replace(/[  ]/g, " ")} UTC`;
 }

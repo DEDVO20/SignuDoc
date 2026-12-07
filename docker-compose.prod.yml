@@ -16,6 +16,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:?Required}
 
       APP_URL: https://signudoc.dedvo.win
+      SIGNUDOC_SIGNER_LANGUAGE: ${SIGNUDOC_SIGNER_LANGUAGE:-en}
       BETTER_AUTH_URL: https://signudoc.dedvo.win
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Required}
 

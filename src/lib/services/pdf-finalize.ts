@@ -1,3 +1,5 @@
+import { getSignerLanguage } from "../signer-language.ts";
+import { signingErrorMessage, signingMessage, type SigningTranslator } from "../signing-messages.ts";
 import { randomUUID } from "node:crypto";
 
 import { PDFDocument, type PDFImage, type PDFPage, rgb } from "pdf-lib";
@@ -656,13 +658,13 @@ function getEnvelopeStatusLabel(status: EnvelopeRecord["status"]): string {
   }
 }
 
-function getCertificateTitle(envelope: EnvelopeRecord): string {
+function getCertificateTitle(envelope: EnvelopeRecord) {
   return envelope.status === "completed"
     ? "SignuDoc Certificate of Completion"
     : "SignuDoc Audit Certificate";
 }
 
-function getTerminalTimestampLabel(envelope: EnvelopeRecord): string {
+function getTerminalTimestampLabel(envelope: EnvelopeRecord) {
   switch (envelope.status) {
     case "completed":
       return "Completed at";
@@ -1796,6 +1798,8 @@ function buildAuditLines(input: {
   signedPdfSha256?: string | null;
   signers: SignerRecord[];
 }) {
+  const language = getSignerLanguage();
+  const t = signingMessage.bind(null, language);
   const titleFontSize = 18;
   const sectionFontSize = 11;
   const bodyFontSize = 9.25;
@@ -1834,7 +1838,7 @@ function buildAuditLines(input: {
   });
 
   pushParagraph(
-    getCertificateTitle(input.envelope),
+    t(getCertificateTitle(input.envelope)),
     input.fonts.bold,
     titleFontSize,
     {
@@ -1842,28 +1846,28 @@ function buildAuditLines(input: {
     },
   );
   pushParagraph(
-    `Envelope ID: ${input.envelope.id}`,
+    `${t("Envelope ID")}: ${input.envelope.id}`,
     input.fonts.regular,
     bodyFontSize,
   );
   pushParagraph(
-    `Document title: ${input.envelope.title}`,
+    `${t("Document title")}: ${input.envelope.title}`,
     input.fonts.regular,
     bodyFontSize,
   );
   pushParagraph(
-    `Source PDF: ${input.envelope.sourcePdfFilename}`,
+    `${t("Source PDF")}: ${input.envelope.sourcePdfFilename}`,
     input.fonts.regular,
     bodyFontSize,
   );
   pushParagraph(
-    `Source document hash: ${input.envelope.sourcePdfHash}`,
+    `${t("Source document hash")}: ${input.envelope.sourcePdfHash}`,
     input.fonts.regular,
     bodyFontSize,
   );
   if (input.signedPdfSha256) {
     pushParagraph(
-      `Signed document SHA-256: ${input.signedPdfSha256}`,
+      `${t("Signed document SHA-256")}: ${input.signedPdfSha256}`,
       input.fonts.regular,
       bodyFontSize,
     );
@@ -1871,19 +1875,19 @@ function buildAuditLines(input: {
 
   if (input.auditFingerprint) {
     pushParagraph(
-      `Audit trail fingerprint (SHA-256): ${input.auditFingerprint}`,
+      `${t("Audit trail fingerprint (SHA-256)")}: ${input.auditFingerprint}`,
       input.fonts.regular,
       bodyFontSize,
     );
   }
 
   pushParagraph(
-    `Status: ${getEnvelopeStatusLabel(input.envelope.status)}`,
+    `${t("Status")}: ${signingErrorMessage(language, getEnvelopeStatusLabel(input.envelope.status))}`,
     input.fonts.regular,
     bodyFontSize,
   );
   pushParagraph(
-    `${getTerminalTimestampLabel(input.envelope)}: ${formatAuditTimestamp(terminalTimestamp)}`,
+    `${t(getTerminalTimestampLabel(input.envelope))}: ${formatAuditTimestamp(terminalTimestamp)}`,
     input.fonts.regular,
     bodyFontSize,
     {
@@ -1896,7 +1900,7 @@ function buildAuditLines(input: {
   );
 
   pushParagraph(
-    approvers.length > 0 ? "Signers and approvers" : "Signers",
+    approvers.length > 0 ? t("Signers and approvers") : t("Signers"),
     input.fonts.bold,
     sectionFontSize,
     {
@@ -1906,7 +1910,7 @@ function buildAuditLines(input: {
 
   if (approvers.length > 0) {
     pushParagraph(
-      "Approvers reviewed the document and approved or rejected it. They placed no signature and nothing of theirs is stamped on the document.",
+      t("Approvers reviewed the document and approved or rejected it. They placed no signature and nothing of theirs is stamped on the document."),
       input.fonts.regular,
       bodyFontSize,
     );
@@ -1918,16 +1922,16 @@ function buildAuditLines(input: {
   // below says so.
   if (hasSharedSigningStep(input.signers)) {
     pushParagraph(
-      "Signers with the same number were asked to sign at the same time. Each number started once everyone with the number before it had signed.",
+      t("Signers with the same number were asked to sign at the same time. Each number started once everyone with the number before it had signed."),
       input.fonts.regular,
       bodyFontSize,
     );
   }
 
   for (const signer of input.signers) {
-    const actionLabel = getSignerCertificateActionLabel(input.envelope, signer);
+    const actionLabel = getSignerCertificateActionLabel(input.envelope, signer, t);
     const step = signingStepOf(signer);
-    const roleLabel = signer.role === "approver" ? " | Approver" : "";
+    const roleLabel = signer.role === "approver" ? ` | ${t("Approver")}` : "";
     const signerLabel = input.redactForRecipients
       ? `${step}. ${signer.name}${roleLabel} | ${actionLabel}`
       : `${step}. ${signer.name} <${signer.email}>${roleLabel} | ${actionLabel}`;
@@ -1938,6 +1942,7 @@ function buildAuditLines(input: {
       signer,
       input.auditEvents,
       Boolean(input.redactForRecipients),
+      t,
     )) {
       pushParagraph(`   ${detail}`, input.fonts.regular, bodyFontSize);
     }
@@ -1949,7 +1954,7 @@ function buildAuditLines(input: {
   );
 
   if (decided.length > 0) {
-    pushParagraph("Approvals", input.fonts.bold, sectionFontSize, {
+    pushParagraph(t("Approvals"), input.fonts.bold, sectionFontSize, {
       gapAfter: 4,
       gapBefore: 10,
     });
@@ -1961,10 +1966,14 @@ function buildAuditLines(input: {
 
       pushParagraph(
         approver.status === "signed"
-          ? `Approved by ${who} at ${formatAuditTimestamp(approver.signedAt)}`
-          : `Rejected by ${who} at ${formatAuditTimestamp(approver.declinedAt)}${
-              approver.declineReason ? `: ${approver.declineReason}` : ""
-            }`,
+          ? t("Approved by {who} at {time}", {
+              who,
+              time: formatAuditTimestamp(approver.signedAt),
+            })
+          : t("Rejected by {who} at {time}", {
+              who,
+              time: formatAuditTimestamp(approver.declinedAt),
+            }) + (approver.declineReason ? `: ${approver.declineReason}` : ""),
         input.fonts.regular,
         bodyFontSize,
       );
@@ -1972,12 +1981,12 @@ function buildAuditLines(input: {
   }
 
   if (input.copyRecipients && input.copyRecipients.length > 0) {
-    pushParagraph("Copy recipients", input.fonts.bold, sectionFontSize, {
+    pushParagraph(t("Copy recipients"), input.fonts.bold, sectionFontSize, {
       gapAfter: 4,
       gapBefore: 10,
     });
     pushParagraph(
-      "Sent a copy of the finished document. They did not sign it.",
+      t("Sent a copy of the finished document. They did not sign it."),
       input.fonts.regular,
       bodyFontSize,
     );
@@ -1993,7 +2002,7 @@ function buildAuditLines(input: {
     }
   }
 
-  pushParagraph("Audit events", input.fonts.bold, sectionFontSize, {
+  pushParagraph(t("Audit events"), input.fonts.bold, sectionFontSize, {
     gapAfter: 4,
     gapBefore: 10,
   });
@@ -2001,7 +2010,7 @@ function buildAuditLines(input: {
   for (const event of auditEvents) {
     const actorLabel = describeAuditActor(event);
     const eventLabel =
-      event.event === "signer_corrected" ? "Signer corrected" : event.event;
+      event.event === "signer_corrected" ? t("Signer corrected") : event.event;
 
     pushParagraph(
       `${formatAuditTimestamp(event.createdAt)} | ${eventLabel} | ${actorLabel}`,
@@ -2009,17 +2018,17 @@ function buildAuditLines(input: {
       bodyFontSize,
     );
 
-    for (const detail of describeEventEvidence(event)) {
+    for (const detail of describeEventEvidence(event, t)) {
       pushParagraph(`   ${detail}`, input.fonts.regular, bodyFontSize);
     }
   }
 
-  pushParagraph("How to check this record", input.fonts.bold, sectionFontSize, {
+  pushParagraph(t("How to check this record"), input.fonts.bold, sectionFontSize, {
     gapAfter: 4,
     gapBefore: 10,
   });
   pushParagraph(
-    "The signed document and this certificate are each sealed with a digital signature. A PDF reader shows the seal as valid only if the file has not changed since it was sealed. The SHA-256 values above can also be checked on this site's Verify page.",
+    t("The signed document and this certificate are each sealed with a digital signature. A PDF reader shows the seal as valid only if the file has not changed since it was sealed. The SHA-256 values above can also be checked on this site's Verify page."),
     input.fonts.regular,
     bodyFontSize,
   );
@@ -2027,11 +2036,17 @@ function buildAuditLines(input: {
   return lines;
 }
 
-const AUTHENTICATION_LABELS: Record<string, string> = {
+const AUTHENTICATION_LABELS = {
   access_code: "access code from the sender",
   account: "own account, with email address and password to open it",
   email_code: "one-time code sent by email",
-};
+} as const;
+
+function authenticationLabel(method: string, t: SigningTranslator): string {
+  return Object.hasOwn(AUTHENTICATION_LABELS, method)
+    ? t(AUTHENTICATION_LABELS[method as keyof typeof AUTHENTICATION_LABELS])
+    : method;
+}
 
 function readStringArray(value: unknown): string[] {
   return Array.isArray(value)
@@ -2046,6 +2061,7 @@ function readStringArray(value: unknown): string[] {
 function describeProviderSignatureEvidence(
   signed: AuditEventRecord | undefined,
   redacted: boolean,
+  t: SigningTranslator,
 ): string[] {
   const value = signed?.metadata?.providerSignature;
 
@@ -2056,9 +2072,9 @@ function describeProviderSignatureEvidence(
   const signature = value as Record<string, unknown>;
   const level =
     signature.level === "qualified"
-      ? "a qualified electronic signature"
+      ? t("a qualified electronic signature")
       : signature.level === "advanced"
-        ? "an advanced electronic signature"
+        ? t("an advanced electronic signature")
         : null;
 
   if (!level) {
@@ -2067,36 +2083,36 @@ function describeProviderSignatureEvidence(
 
   const provider =
     typeof signature.provider === "string"
-      ? ` through ${signature.provider}`
+      ? t(" through {provider}", { provider: signature.provider })
       : "";
   const method =
     typeof signature.method === "string" ? ` (${signature.method})` : "";
   const details = [
-    `Signed with ${level}${provider}${method}; the signature is in the signed PDF`,
+    t("Signed with {level}{provider}{method}; the signature is in the signed PDF", { level, provider, method }),
   ];
 
   if (!redacted && typeof signature.certificateSubject === "string") {
     const issuer =
       typeof signature.certificateIssuer === "string"
-        ? `, issued by ${signature.certificateIssuer}`
+        ? t(", issued by {issuer}", { issuer: signature.certificateIssuer })
         : "";
     const serial =
       typeof signature.certificateSerialNumber === "string"
-        ? `, serial ${signature.certificateSerialNumber}`
+        ? t(", serial {serial}", { serial: signature.certificateSerialNumber })
         : "";
     const validTo =
       typeof signature.certificateValidTo === "number"
-        ? `, valid to ${formatAuditTimestamp(signature.certificateValidTo)}`
+        ? t(", valid to {date}", { date: formatAuditTimestamp(signature.certificateValidTo) })
         : "";
 
     details.push(
-      `Signing certificate: ${signature.certificateSubject}${issuer}${serial}${validTo}`,
+      t("Signing certificate: {subject}{issuer}{serial}{validTo}", { subject: signature.certificateSubject, issuer, serial, validTo }),
     );
   }
 
   if (signature.timestamped === true) {
     details.push(
-      "The signature carries a timestamp from a time-stamping service",
+      t("The signature carries a timestamp from a time-stamping service"),
     );
   }
 
@@ -2144,15 +2160,21 @@ function currentSignerIdentityStart(
  * given, not that the app checked who opened it, so the certificate says
  * the check was left to the app rather than that it happened.
  */
-function describeEmbeddedDelivery(embedded: Record<string, unknown>): string {
+function describeEmbeddedDelivery(
+  embedded: Record<string, unknown>,
+  t: SigningTranslator,
+): string {
   const origin =
-    typeof embedded.origin === "string" ? embedded.origin : "another site";
+    typeof embedded.origin === "string" ? embedded.origin : t("another site");
   const key =
     typeof embedded.apiKeyName === "string"
-      ? ` through the API key "${embedded.apiKeyName}"`
+      ? t(' through the API key "{name}"', { name: embedded.apiKeyName })
       : "";
 
-  return `a signing link given to the app at ${origin}${key} (embedded signing; identifying the signer was left to that app)`;
+  return t(
+    "a signing link given to the app at {origin}{key} (embedded signing; identifying the signer was left to that app)",
+    { origin, key },
+  );
 }
 
 /** What the record shows about how one signer was identified and agreed. */
@@ -2160,6 +2182,7 @@ function describeSignerEvidence(
   signer: SignerRecord,
   auditEvents: readonly AuditEventRecord[],
   redacted: boolean,
+  t: SigningTranslator,
 ): string[] {
   const forSigner = auditEvents.filter(
     (event) => event.metadata?.signerId === signer.id,
@@ -2209,10 +2232,10 @@ function describeSignerEvidence(
       : null;
   const checks = [
     embedded
-      ? describeEmbeddedDelivery(embedded)
-      : "possession of the emailed signing link",
+      ? describeEmbeddedDelivery(embedded, t)
+      : t("possession of the emailed signing link"),
     ...readStringArray((signed ?? ended)?.metadata?.authMethods).map(
-      (method) => AUTHENTICATION_LABELS[method] ?? method,
+      (method) => authenticationLabel(method, t),
     ),
   ];
 
@@ -2222,11 +2245,11 @@ function describeSignerEvidence(
       : null;
 
   if (part11) {
-    checks.push("email address and password given again to sign");
+    checks.push(t("email address and password given again to sign"));
   }
 
   if (signed || signer.status === "declined") {
-    details.push(`Identified by: ${checks.join(", ")}`);
+    details.push(t("Identified by: {checks}", { checks: checks.join(", ") }));
   }
 
   const manifestation = buildSignatureManifestation(signer);
@@ -2236,16 +2259,16 @@ function describeSignerEvidence(
 
     if (typeof part11.meaningStatement === "string") {
       details.push(
-        `Meaning confirmed by the signer: "${part11.meaningStatement}"`,
+        t("Meaning confirmed by the signer: \"{meaning}\"", { meaning: part11.meaningStatement }),
       );
     }
   }
 
   if (consented) {
     details.push(
-      `Agreed to use electronic records and signatures at ${formatAuditTimestamp(consented.createdAt)}${
+      `${t("Agreed to use electronic records and signatures at {time}", { time: formatAuditTimestamp(consented.createdAt) })}${
         typeof consented.metadata?.disclosureVersion === "string"
-          ? ` (disclosure ${consented.metadata.disclosureVersion})`
+          ? t(" (disclosure {version})", { version: consented.metadata.disclosureVersion })
           : ""
       }`,
     );
@@ -2254,21 +2277,21 @@ function describeSignerEvidence(
   const methods = readStringArray(signed?.metadata?.signatureMethods);
 
   if (methods.length > 0) {
-    details.push(`Signature adopted by: ${methods.join(", ")}`);
+    details.push(t("Signature adopted by: {methods}", { methods: methods.join(", ") }));
   }
 
-  details.push(...describeProviderSignatureEvidence(signed, redacted));
+  details.push(...describeProviderSignatureEvidence(signed, redacted, t));
 
   if (!redacted && signed?.ipAddress) {
     details.push(
-      `${approver ? "Approved" : "Signed"} from IP ${signed.ipAddress}`,
+      t("{action} from IP {ip}", { action: t(approver ? "Approved" : "Signed"), ip: signed.ipAddress }),
     );
   }
 
   return details;
 }
 
-function describeEventEvidence(event: AuditEventRecord): string[] {
+function describeEventEvidence(event: AuditEventRecord, t: SigningTranslator): string[] {
   const details: string[] = [];
   const metadata = event.metadata ?? {};
 
@@ -2276,7 +2299,7 @@ function describeEventEvidence(event: AuditEventRecord): string[] {
     details.push(
       [
         event.ipAddress ? `IP ${event.ipAddress}` : null,
-        event.userAgent ? `browser ${event.userAgent.slice(0, 160)}` : null,
+        event.userAgent ? t("browser {agent}", { agent: event.userAgent.slice(0, 160) }) : null,
       ]
         .filter(Boolean)
         .join(" | "),
@@ -2289,9 +2312,8 @@ function describeEventEvidence(event: AuditEventRecord): string[] {
     const hours = Math.floor(Math.abs(offset) / 60);
     const minutes = Math.abs(offset) % 60;
 
-    details.push(
-      `signer's clock: UTC${sign}${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`,
-    );
+    const formattedOffset = `UTC${sign}${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+    details.push(t("signer's clock: {offset}", { offset: formattedOffset }));
   }
 
   if (event.event === "email_sent") {
@@ -2304,13 +2326,13 @@ function describeEventEvidence(event: AuditEventRecord): string[] {
 
     details.push(
       [
-        kind ? `email ${kind.replaceAll("_", " ")}` : "email",
-        recipient ? `to ${recipient}` : null,
+        kind ? t("email {kind}", { kind: kind.replaceAll("_", " ") }) : t("email"),
+        recipient ? t("to {recipient}", { recipient }) : null,
         messageId
           ? isCapturedMessageId(messageId)
             ? // The capture driver only wrote it to the local outbox.
-              `captured locally as ${messageId}, not sent`
-            : `accepted by the mail provider as ${messageId}`
+              t("captured locally as {id}, not sent", { id: messageId })
+            : t("accepted by the mail provider as {id}", { id: messageId })
           : null,
       ]
         .filter(Boolean)
@@ -2324,7 +2346,7 @@ function describeEventEvidence(event: AuditEventRecord): string[] {
 
   if (event.event === "verified" && typeof metadata.method === "string") {
     details.push(
-      `passed: ${AUTHENTICATION_LABELS[metadata.method] ?? metadata.method}`,
+      t("passed: {method}", { method: authenticationLabel(metadata.method, t) }),
     );
   }
 
@@ -2333,7 +2355,7 @@ function describeEventEvidence(event: AuditEventRecord): string[] {
     typeof metadata.method === "string"
   ) {
     details.push(
-      `wrong ${AUTHENTICATION_LABELS[metadata.method] ?? metadata.method}`,
+      t("wrong {method}", { method: authenticationLabel(metadata.method, t) }),
     );
   }
 
@@ -2343,28 +2365,29 @@ function describeEventEvidence(event: AuditEventRecord): string[] {
 function getSignerCertificateActionLabel(
   envelope: EnvelopeRecord,
   signer: SignerRecord,
+  t: SigningTranslator,
 ): string {
   // An approver's turn done is an approval, and their decline a rejection.
   const approver = signer.role === "approver";
-  const awaiting = approver ? "Awaiting approval" : "Awaiting signature";
+  const awaiting = approver ? t("Awaiting approval") : t("Awaiting signature");
 
   switch (signer.status) {
     case "signed":
-      return `${approver ? "Approved" : "Signed"} at ${formatAuditTimestamp(signer.signedAt)}`;
+      return t("{action} at {time}", { action: t(approver ? "Approved" : "Signed"), time: formatAuditTimestamp(signer.signedAt) });
     case "declined":
-      return `${approver ? "Rejected" : "Declined"} at ${formatAuditTimestamp(signer.declinedAt)}`;
+      return t("{action} at {time}", { action: t(approver ? "Rejected" : "Declined"), time: formatAuditTimestamp(signer.declinedAt) });
     case "notified":
       if (envelope.status === "voided") {
-        return `${awaiting} when envelope was voided`;
+        return t("{awaiting} when envelope was voided", { awaiting });
       }
 
       if (envelope.status === "declined") {
-        return `${awaiting} when envelope was declined`;
+        return t("{awaiting} when envelope was declined", { awaiting });
       }
 
       return awaiting;
     case "pending":
-      return "Not reached";
+      return t("Not reached");
     default: {
       const exhaustiveStatus: never = signer.status;
       return exhaustiveStatus;

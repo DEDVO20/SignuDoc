@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { connection } from "next/server";
 
 import { BrandingProvider } from "@/components/layout/branding-provider";
+import { SigningLanguageProvider } from "@/components/signing/signing-language-provider";
+import { getSignerLanguage } from "@/lib/signer-language";
 import { getInstallMetadata } from "@/lib/install";
 import { getBranding } from "@/lib/settings";
 
@@ -22,7 +24,9 @@ export default async function SigningLayout({
 
   return (
     <BrandingProvider branding={await getBranding()}>
-      {children}
+      <SigningLanguageProvider language={getSignerLanguage()}>
+        {children}
+      </SigningLanguageProvider>
     </BrandingProvider>
   );
 }

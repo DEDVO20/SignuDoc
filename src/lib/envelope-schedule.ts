@@ -9,6 +9,8 @@ import { sendAutomaticEnvelopeReminder } from "./reminders.ts";
 import { recordAuditEvent } from "./services/audit.ts";
 import { createEmailService, type EmailService } from "./services/email.ts";
 import { AUTOMATIC_REMINDER_SLACK_SECONDS } from "./services/reminders.ts";
+import { getSignerLanguage, type SignerLanguage } from "./signer-language.ts";
+import { signingMessage } from "./signing-messages.ts";
 import { resolveAppUrl } from "./utils/env.ts";
 
 // What the daily job does for envelopes that are out for signature:
@@ -170,24 +172,32 @@ async function noteExpiryNoticeSent(
   }, database);
 }
 
-export function buildExpiryNotice(envelope: ExpiredEnvelopeRow) {
+export function buildExpiryNotice(
+  envelope: ExpiredEnvelopeRow,
+  language: SignerLanguage = getSignerLanguage(),
+) {
+  const t = signingMessage.bind(null, language);
   const appUrl = resolveAppUrl();
   const link = appUrl ? `${appUrl}/envelopes/${envelope.id}` : null;
   const waitingOn = envelope.waitingOn
-    ? ` It was still waiting on ${envelope.waitingOn}.`
+    ? ` ${t("It was still waiting on {name}.", { name: envelope.waitingOn })}`
     : "";
   const recoveryLine =
-    envelope.delivery === "embedded"
+    t(envelope.delivery === "embedded"
       ? "To give signers more time, open the envelope and set a new deadline. Previous embedded signing links stay expired, so your app will need to request a fresh signing link before signing can resume. If the document is no longer needed, void it."
-      : "To give signers more time, open the envelope and set a new deadline. The signing link that was already sent will work again. If the document is no longer needed, void it.";
+      : "To give signers more time, open the envelope and set a new deadline. The signing link that was already sent will work again. If the document is no longer needed, void it.");
+  const expiry = t('The deadline for "{title}" passed on {deadline}.', {
+    title: envelope.title,
+    deadline: formatDeadline(envelope.expiresAt, language),
+  });
 
   return {
-    subject: `"${envelope.title}" expired before everyone signed`,
+    subject: t('"{title}" expired before everyone signed', { title: envelope.title }),
     template: "expiry_notice" as const,
     textBody: [
-      `Hello ${envelope.ownerName?.trim() || envelope.ownerEmail},`,
+      t("Hello {name},", { name: envelope.ownerName?.trim() || envelope.ownerEmail }),
       "",
-      `The deadline for "${envelope.title}" passed on ${formatDeadline(envelope.expiresAt)}.${waitingOn} Nobody can sign it now.`,
+      `${expiry}${waitingOn} ${t("Nobody can sign it now.")}`,
       "",
       recoveryLine,
       ...(link ? ["", link] : []),

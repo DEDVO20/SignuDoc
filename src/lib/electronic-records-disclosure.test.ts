@@ -16,6 +16,22 @@ import {
 
 const party = { contactAddress: "help@acme.com", senderName: "Acme Corp" };
 
+test("the Spanish built-in disclosure has its own version and keeps custom wording", () => {
+  const spanish = buildDisclosureSections(party, null, "es");
+  assert.equal(spanish[0]?.heading, "Uso de documentos y firmas electrónicas");
+  assert.match(spanish[1]?.text ?? "", /help@acme\.com/);
+  assert.equal(
+    getDisclosureVersion(null, "es"),
+    `${ELECTRONIC_RECORDS_DISCLOSURE_VERSION}-es`,
+  );
+  const custom = "## Aviso\nEscriba a {contact}.";
+  assert.deepEqual(
+    buildDisclosureSections(party, custom, "es"),
+    buildDisclosureSections(party, custom),
+  );
+  assert.equal(getDisclosureVersion(custom, "es"), getDisclosureVersion(custom));
+});
+
 test("with no custom text the built-in disclosure and its dated version are used", () => {
   for (const custom of [null, undefined, "", "  \n  "]) {
     assert.deepEqual(

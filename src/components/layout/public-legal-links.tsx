@@ -3,10 +3,12 @@
 import Link from "next/link";
 
 import { useBranding } from "@/components/layout/branding-provider";
+import { useSigningLanguage, useSigningMessages } from "@/components/signing/signing-language-provider";
 import { SIGNUDOC_NAME, SIGNUDOC_URL } from "@/lib/branding";
 import { PUBLIC_COPYRIGHT_YEAR, publicFooterLinks } from "@/lib/legal";
 import { cn } from "@/lib/cn";
 import { PERMITTED_USE_PATH } from "@/lib/permitted-uses";
+import { signingErrorMessage } from "@/lib/signing-messages";
 
 type PublicLegalFooterProps = {
   className?: string;
@@ -28,6 +30,8 @@ export function PublicLegalFooter({
   linkClassName,
 }: PublicLegalFooterProps) {
   const branding = useBranding();
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const resolvedLinkClassName =
     linkClassName ??
     "text-[0.8125rem] font-medium text-(--tertiary) transition-colors hover:text-(--accent-ink)";
@@ -81,7 +85,7 @@ export function PublicLegalFooter({
 
           {links.length > 0 ? (
             <nav
-              aria-label="Footer"
+              aria-label={t("Footer")}
               className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2"
             >
               {links.map((link) =>
@@ -93,7 +97,7 @@ export function PublicLegalFooter({
                     rel="noreferrer"
                     target="_blank"
                   >
-                    {link.label}
+                    {signingErrorMessage(language, link.label)}
                   </a>
                 ) : (
                   <Link
@@ -101,7 +105,7 @@ export function PublicLegalFooter({
                     href={link.href}
                     key={link.href}
                   >
-                    {link.label}
+                    {signingErrorMessage(language, link.label)}
                   </Link>
                 ),
               )}
@@ -115,7 +119,7 @@ export function PublicLegalFooter({
               rel="noreferrer"
               target="_blank"
             >
-              Powered by {SIGNUDOC_NAME}
+              {t("Powered by {product}", { product: SIGNUDOC_NAME })}
             </a>
           )}
         </div>

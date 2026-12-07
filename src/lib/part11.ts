@@ -400,19 +400,35 @@ export type SigningPasswordResult = { ok: true } | SigningPasswordFailure;
  */
 export function describeSigningCredentialFailure(
   result: Omit<SigningPasswordFailure, "ok">,
+  language: "en" | "es" = "en",
 ): string {
   if (result.identityNotConfirmed) {
+    if (language === "es") {
+      return "Su cuenta aún no puede firmar este documento. Un administrador debe confirmar su identidad y su correo debe estar confirmado. Consulte al remitente o a un administrador.";
+    }
     return "Your account cannot sign this document right now: an administrator has to confirm your identity, and your email address must be confirmed. Ask the sender or an administrator.";
   }
 
   if (result.signerNameMismatch) {
+    if (language === "es") {
+      return "El nombre de esta invitación es distinto del nombre confirmado en su cuenta. Las firmas de Part 11 requieren el nombre confirmado. Pida al remitente que anule este sobre, indique el motivo y envíe uno nuevo con su nombre confirmado.";
+    }
     return "This signing link was sent under a different name than your account's confirmed name. Part 11 signatures are made in the confirmed name, so this invitation cannot be signed. Ask the sender to void this envelope with a reason and send a new one in your confirmed name.";
   }
 
   if (result.locked) {
+    if (language === "es") {
+      return `Su cuenta quedó bloqueada para firmar tras ${MAX_SIGNING_PASSWORD_ATTEMPTS} intentos incorrectos. Pida a un administrador que la desbloquee.`;
+    }
     return `This account is locked for signing after ${MAX_SIGNING_PASSWORD_ATTEMPTS} wrong passwords. Ask an administrator to unlock it.`;
   }
 
+  if (language === "es") {
+    const remaining = result.attemptsLeft === 1
+      ? "Queda un intento"
+      : `Quedan ${result.attemptsLeft} intentos`;
+    return `El correo o la contraseña son incorrectos. ${remaining} antes de que la cuenta se bloquee para firmar.`;
+  }
   return `That email address or password is not right. ${result.attemptsLeft} ${result.attemptsLeft === 1 ? "try is" : "tries are"} left before the account is locked for signing.`;
 }
 

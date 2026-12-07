@@ -1,14 +1,17 @@
 import { type Branding } from "../branding.ts";
 import { formatDeadline } from "../envelope-deadline.ts";
+import { getSignerLanguage, type SignerLanguage } from "../signer-language.ts";
 import { escapeHtml } from "../utils/html.ts";
 import { withUserEmailLegalFooter } from "./email-legal-footer.ts";
-import { type TransactionalEmailMessage } from "./email.ts";
+import type { TransactionalEmailMessage } from "./email.ts";
 
 type SigningInvitationEmailInput = {
   branding: Branding;
   envelopeTitle: string;
   /** The envelope's deadline, when it has one. */
   expiresAt?: number | null;
+  language?: SignerLanguage;
+  reminder?: "automatic" | "manual";
   /**
    * Sent in Part 11 mode: the signer opens it with their own account, so
    * the email must not say no account is needed.
@@ -95,6 +98,10 @@ export function buildSharedAddressLine(
 export function buildSigningInvitationEmail(
   input: SigningInvitationEmailInput,
 ): TransactionalEmailMessage {
+  if ((input.language ?? getSignerLanguage()) === "es") {
+    return buildSpanishInvitation(input);
+  }
+
   const { productName } = input.branding;
   const action = describeRequestedAction(input.role);
   const subject = subjectForSigner(
@@ -147,6 +154,65 @@ export function buildSigningInvitationEmail(
     subject,
     template: "signing_invitation",
     textBody: legalFooter.textBody,
+    to: input.signerEmail,
+  };
+}
+
+function buildSpanishInvitation(
+  input: SigningInvitationEmailInput,
+): TransactionalEmailMessage {
+  const { productName } = input.branding;
+  const approve = input.role === "approver";
+  const action = approve ? "aprobar" : "firmar";
+  const requested = approve ? "aprobación" : "firma";
+  const link = approve
+    ? "Revise y apruebe o rechace el documento"
+    : "Revise y firme el documento";
+  const paragraphs = [
+    `Hola, ${input.signerName}:`,
+    input.reminder === "automatic"
+      ? `${input.senderName} sigue esperando su ${requested} para «${input.envelopeTitle}», enviado a través de ${productName}.`
+      : input.reminder === "manual"
+        ? `${input.senderName} le recuerda que debe ${action} «${input.envelopeTitle}» a través de ${productName}.`
+        : `${input.senderName} le envió «${input.envelopeTitle}» a través de ${productName}.`,
+  ];
+  const notices = [
+    ...(input.sharedAddress
+      ? [`Este enlace es solo para ${input.signerName}. Las demás personas que comparten este correo reciben su propio enlace.`]
+      : []),
+    ...(typeof input.expiresAt === "number"
+      ? [`Esta solicitud vence el ${formatDeadline(input.expiresAt, "es")}.`]
+      : []),
+    input.part11
+      ? `Para ${action}, se le pedirán el correo y la contraseña de su propia cuenta de ${productName}.`
+      : `No necesita una cuenta de ${productName} para ${action}.`,
+    "Si recibe otra invitación o recordatorio, use el enlace más reciente.",
+  ];
+  const paragraph = (copy: string) => `<p>${escapeHtml(copy)}</p>`;
+  const bodies = withUserEmailLegalFooter(
+    {
+      htmlBody: [
+        ...paragraphs.map(paragraph),
+        `<p><a href="${escapeHtml(input.signingUrl)}">${escapeHtml(link)}</a></p>`,
+        ...notices.map(paragraph),
+      ].join(""),
+      textBody: [...paragraphs, `${link}:\n${input.signingUrl}`, ...notices].join(
+        "\n\n",
+      ),
+    },
+    input.branding,
+    undefined,
+    "es",
+  );
+  const subject = input.reminder
+    ? `Recordatorio de ${requested}: «${input.envelopeTitle}»`
+    : `${input.senderName} solicitó su ${requested} para «${input.envelopeTitle}»`;
+  return {
+    ...bodies,
+    subject: input.sharedAddress
+      ? `Para ${input.signerName}: ${subject}`
+      : subject,
+    template: "signing_invitation",
     to: input.signerEmail,
   };
 }

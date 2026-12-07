@@ -20,6 +20,20 @@ const neutral: Branding = {
   termsUrl: null,
 };
 
+test("a Spanish signer email localizes the footer and escapes organization names", () => {
+  const result = withUserEmailLegalFooter(
+    body,
+    { ...neutral, organizationName: "Acme & Co", supportAddress: "help@acme.com" },
+    env,
+    "es",
+  );
+
+  assert.match(result.textBody, /Aviso de privacidad:/);
+  assert.match(result.textBody, /Enviado por Acme & Co mediante SignuDoc\./);
+  assert.match(result.htmlBody, /Acme &amp; Co/);
+  assert.match(result.htmlBody, /Escriba a <a href="mailto:help@acme.com">/);
+});
+
 test("the hosted service links to its own terms, privacy and contact pages", () => {
   const result = withUserEmailLegalFooter(body, HOSTED_BRANDING, env);
 

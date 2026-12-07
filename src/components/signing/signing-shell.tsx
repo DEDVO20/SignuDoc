@@ -1,5 +1,6 @@
 "use client";
 
+import { useSigningMessages } from "./signing-language-provider";
 import type {
   SigningPayload,
   SigningVerificationState,
@@ -29,10 +30,7 @@ type SigningShellProps = {
   verification?: SigningVerificationState;
 };
 
-const tokenStateCopy: Record<
-  SigningUnavailableState,
-  { description: string; title: string }
-> = {
+const tokenStateCopy = {
   error: {
     title: "Something went wrong. Please try again.",
     description:
@@ -62,7 +60,7 @@ const tokenStateCopy: Record<
     description:
       "A signer declined, or an approver rejected, this document. No further action is needed.",
   },
-};
+} as const;
 
 export function SigningShell({
   embedOrigin = null,
@@ -72,6 +70,7 @@ export function SigningShell({
   token,
   verification,
 }: SigningShellProps) {
+  const t = useSigningMessages();
   if (record) {
     return (
       <SigningLiveShell
@@ -100,10 +99,10 @@ export function SigningShell({
       <SigningStateScreen
         description={
           embedOrigin && state === "expired"
-            ? "Ask the app you are using for a new signing link."
-            : tokenState.description
+            ? t("Ask the app you are using for a new signing link.")
+            : t(tokenState.description)
         }
-        title={tokenState.title}
+        title={t(tokenState.title)}
       />
     </>
   );

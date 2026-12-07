@@ -8,9 +8,11 @@ import { PublicLegalFooter } from "@/components/layout/public-legal-links";
 import { FieldShell, ShellButton } from "@/components/shared/form-shell";
 import type { SigningVerificationState } from "@/lib/schemas/signing";
 
+import { useSigningMessages } from "./signing-language-provider";
+
 type Method = SigningVerificationState["required"][number];
 
-const METHOD_COPY: Record<Method, { helper: string; label: string }> = {
+const METHOD_COPY = {
   access_code: {
     helper: "The sender gave you this code separately, for example by phone.",
     label: "Access code",
@@ -24,7 +26,7 @@ const METHOD_COPY: Record<Method, { helper: string; label: string }> = {
     helper: "We email a 6-digit code to the address this document was sent to.",
     label: "Code from your email",
   },
-};
+} as const satisfies Record<Method, { helper: string; label: string }>;
 
 export function SignerVerificationScreen({
   state,
@@ -33,13 +35,14 @@ export function SignerVerificationScreen({
   state: SigningVerificationState;
   token: string;
 }) {
+  const t = useSigningMessages();
   const method = state.pending[0]!;
   const [code, setCode] = useState("");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(
     state.emailCodeSentAt && method === "email_code"
-      ? `A code was sent to ${state.maskedEmail}.`
+      ? t("A code was sent to {email}.", { email: state.maskedEmail })
       : null,
   );
   const [isChecking, setIsChecking] = useState(false);
@@ -68,7 +71,7 @@ export function SignerVerificationScreen({
       } | null;
 
       if (!response.ok) {
-        setError(payload?.error ?? "The code could not be sent right now.");
+        setError(payload?.error ?? t("The code could not be sent right now."));
         return;
       }
 
@@ -76,7 +79,7 @@ export function SignerVerificationScreen({
 
       if (payload?.sent === false) {
         setNotice(
-          `A code was already sent to ${maskedEmail} less than a minute ago, so no new email went out. Use that code, or send a new one when the countdown on the button ends.`,
+          t("A code was already sent to {email} less than a minute ago, so no new email went out. Use that code, or send a new one when the countdown on the button ends.", { email: maskedEmail }),
         );
         const seconds = Math.max(1, Math.ceil(payload.retryAfterSeconds ?? 60));
 
@@ -87,11 +90,11 @@ export function SignerVerificationScreen({
 
       setNotice(
         notice
-          ? `A new code was sent to ${maskedEmail}.`
-          : `A code was sent to ${maskedEmail}.`,
+          ? t("A new code was sent to {email}.", { email: maskedEmail })
+          : t("A code was sent to {email}.", { email: maskedEmail }),
       );
     } catch {
-      setError("The code could not be sent right now.");
+      setError(t("The code could not be sent right now."));
     } finally {
       setIsSending(false);
     }
@@ -117,7 +120,7 @@ export function SignerVerificationScreen({
       } | null;
 
       if (!response.ok) {
-        setError(payload?.error ?? "The code could not be checked right now.");
+        setError(payload?.error ?? t("The code could not be checked right now."));
         return;
       }
 
@@ -125,7 +128,7 @@ export function SignerVerificationScreen({
       // document.
       window.location.reload();
     } catch {
-      setError("The code could not be checked right now.");
+      setError(t("The code could not be checked right now."));
     } finally {
       setIsChecking(false);
     }
@@ -149,7 +152,7 @@ export function SignerVerificationScreen({
       setResendAt(null);
       setResendWait(0);
       setNotice(
-        `A code was sent to ${state.maskedEmail}. If it has not arrived, you can send a new one now.`,
+        t("A code was sent to {email}. If it has not arrived, you can send a new one now.", { email: state.maskedEmail }),
       );
     }
 
@@ -161,7 +164,7 @@ export function SignerVerificationScreen({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [resendAt, state.maskedEmail]);
+  }, [resendAt, state.maskedEmail, t]);
 
   const copy = METHOD_COPY[method];
   const step = state.required.indexOf(method) + 1;
@@ -185,21 +188,23 @@ export function SignerVerificationScreen({
             <ShieldCheckIcon className="size-6" strokeWidth={2.2} />
           </span>
           <h1 className="mt-6 text-[clamp(1.625rem,4vw,2rem)] font-extrabold leading-tight tracking-[-0.03em] text-(--fg)">
-            Confirm it&apos;s you
+            {t("Confirm it's you")}
           </h1>
           <p className="mt-3 text-base leading-7 text-(--secondary)">
-            {state.senderName} asked for a check before you open &ldquo;
-            {state.envelopeTitle}&rdquo;.
+            {t("{sender} asked for a check before you open “{title}”.", {
+              sender: state.senderName,
+              title: state.envelopeTitle,
+            })}
             {state.required.length > 1
-              ? ` Step ${String(step)} of ${String(state.required.length)}.`
+              ? ` ${t("Step {step} of {total}.", { step, total: state.required.length })}`
               : ""}
           </p>
           <form className="mt-8 grid gap-5" onSubmit={handleSubmit}>
             {method === "account" ? (
               <FieldShell
                 autoComplete="username"
-                helper={`The address this document was sent to (${state.maskedEmail}).`}
-                label="Email address"
+                helper={t("The address this document was sent to ({email}).", { email: state.maskedEmail })}
+                label={t("Email address")}
                 name="signer-email"
                 onChange={(event) => setEmail(event.target.value)}
                 readOnly={false}
@@ -211,8 +216,8 @@ export function SignerVerificationScreen({
               autoComplete={
                 method === "account" ? "current-password" : "one-time-code"
               }
-              helper={copy.helper}
-              label={copy.label}
+              helper={t(copy.helper)}
+              label={t(copy.label)}
               name="signer-code"
               onChange={(event) => setCode(event.target.value)}
               readOnly={false}
@@ -240,7 +245,7 @@ export function SignerVerificationScreen({
                 loading={isChecking}
                 type="submit"
               >
-                Continue
+                {t("Continue")}
               </ShellButton>
               {method === "email_code" ? (
                 <ShellButton
@@ -250,10 +255,10 @@ export function SignerVerificationScreen({
                   variant="secondary"
                 >
                   {!notice
-                    ? "Email me a code"
+                    ? t("Email me a code")
                     : resendWait > 0
-                      ? `Send a new code in ${String(resendWait)}s`
-                      : "Send a new code"}
+                      ? t("Send a new code in {seconds}s", { seconds: resendWait })
+                      : t("Send a new code")}
                 </ShellButton>
               ) : null}
             </div>

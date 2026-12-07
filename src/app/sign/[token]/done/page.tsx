@@ -1,3 +1,5 @@
+import { getSignerLanguage } from "@/lib/signer-language";
+import { signingMessage } from "@/lib/signing-messages";
 import { SigningDoneShell } from "@/components/signing/signing-done-shell";
 import { SigningStateScreen } from "@/components/signing/signing-state-screen";
 
@@ -12,6 +14,7 @@ type SignDonePageProps = {
 export default async function SignDonePage({
   searchParams,
 }: SignDonePageProps) {
+  const t = signingMessage.bind(null, getSignerLanguage());
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const status = Array.isArray(resolvedSearchParams?.status)
     ? resolvedSearchParams.status[0]
@@ -20,8 +23,8 @@ export default async function SignDonePage({
   if (status === "voided") {
     return (
       <SigningStateScreen
-        description="The sender cancelled this document. No further action is needed."
-        title="This envelope has been voided"
+        description={t("The sender cancelled this document. No further action is needed.")}
+        title={t("This envelope has been voided")}
       />
     );
   }
@@ -29,8 +32,8 @@ export default async function SignDonePage({
   if (status === "declined") {
     return (
       <SigningStateScreen
-        description="A signer declined, or an approver rejected, this document. No further action is needed."
-        title="This envelope has been declined"
+        description={t("A signer declined, or an approver rejected, this document. No further action is needed.")}
+        title={t("This envelope has been declined")}
       />
     );
   }

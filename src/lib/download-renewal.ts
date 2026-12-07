@@ -1,3 +1,5 @@
+import { getSignerLanguage } from "./signer-language.ts";
+import { signingMessage } from "./signing-messages.ts";
 import { type DbExecutor, getDb } from "./db/connection.ts";
 import {
   renewRecipientDownloadLinks,
@@ -25,28 +27,36 @@ export async function sendFreshDownloadLinks(
   return renewRecipientDownloadLinks(token, {
     database,
     async sendLinks({ envelope, evidenceUrl, signedUrl, signer }) {
-      const subject = `New download links for "${envelope.title}"`;
+      const language = getSignerLanguage();
+      const t = signingMessage.bind(null, language);
+      const subject = t('New download links for "{title}"', { title: envelope.title });
+      const greeting = t("Hi {name},", { name: signer.name });
+      const introduction = t(
+        'Here are new download links for "{title}" in {product}. They work for {days} days.',
+        { title: envelope.title, product: branding.productName, days: TTL_DAYS },
+      );
+      const keep = t("Download and keep the files: they are your copy of the record.");
       const textBody = [
-        `Hi ${signer.name},`,
+        greeting,
         "",
-        `Here are new download links for "${envelope.title}" in ${branding.productName}. They work for ${String(TTL_DAYS)} days.`,
+        introduction,
         "",
-        ...(signedUrl ? [`Signed PDF: ${signedUrl}`] : []),
-        `Certificate: ${evidenceUrl}`,
+        ...(signedUrl ? [`${t("Signed PDF")}: ${signedUrl}`] : []),
+        `${t("Certificate")}: ${evidenceUrl}`,
         "",
-        "Download and keep the files: they are your copy of the record.",
+        keep,
       ].join("\n");
       const htmlBody = [
-        `<p>Hi ${escapeHtml(signer.name)},</p>`,
-        `<p>Here are new download links for &ldquo;${escapeHtml(envelope.title)}&rdquo; in ${escapeHtml(branding.productName)}. They work for ${String(TTL_DAYS)} days.</p>`,
+        `<p>${escapeHtml(greeting)}</p>`,
+        `<p>${escapeHtml(introduction)}</p>`,
         "<p>",
         signedUrl
-          ? `<a href="${escapeHtml(signedUrl)}">Download signed PDF</a><br />`
+          ? `<a href="${escapeHtml(signedUrl)}">${t("Download signed PDF")}</a><br />`
           : "",
-        `<a href="${escapeHtml(evidenceUrl)}">Download certificate</a></p>`,
-        "<p>Download and keep the files: they are your copy of the record.</p>",
+        `<a href="${escapeHtml(evidenceUrl)}">${t("Download certificate")}</a></p>`,
+        `<p>${escapeHtml(keep)}</p>`,
       ].join("");
-      const body = withUserEmailLegalFooter({ htmlBody, textBody }, branding);
+      const body = withUserEmailLegalFooter({ htmlBody, textBody }, branding, undefined, language);
       const delivery = await emailService.send({
         htmlBody: body.htmlBody,
         subject,

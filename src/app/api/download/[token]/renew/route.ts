@@ -1,3 +1,5 @@
+import { getSignerLanguage } from "@/lib/signer-language";
+import { signingErrorMessage } from "@/lib/signing-messages";
 import { NextResponse } from "next/server";
 
 import { getDb } from "@/lib/db/connection";
@@ -20,12 +22,13 @@ const NO_STORE = { "cache-control": "private, no-store" };
 
 export async function POST(request: Request, context: RenewRouteContext) {
   const { token } = await context.params;
+  const t = signingErrorMessage.bind(null, getSignerLanguage());
   const rateLimitResponse = await applyPublicLinkRateLimit({
     category: "download_link_renewal",
     // Per link, not per address: each request sends an email.
     key: buildRateLimitKey(["download-renew", token]),
     limit: 3,
-    message: "A new link was sent recently. Check your email.",
+    message: t("A new link was sent recently. Check your email."),
     request,
     windowMs: 60 * 60 * 1000,
   });
@@ -41,7 +44,7 @@ export async function POST(request: Request, context: RenewRouteContext) {
   } catch (error) {
     if (error instanceof DownloadAccessError) {
       return NextResponse.json(
-        { error: error.message },
+        { error: t(error.message) },
         { headers: NO_STORE, status: error.statusCode },
       );
     }
@@ -54,7 +57,7 @@ export async function POST(request: Request, context: RenewRouteContext) {
     });
 
     return NextResponse.json(
-      { error: "New links could not be sent right now." },
+      { error: t("New links could not be sent right now.") },
       { headers: NO_STORE, status: 500 },
     );
   }

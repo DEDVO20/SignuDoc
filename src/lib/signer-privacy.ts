@@ -5,6 +5,7 @@ import {
   type StorageDriver,
 } from "./services/storage/driver.ts";
 import type { ResolvedSettings } from "./settings.ts";
+import type { SignerLanguage } from "./signer-language.ts";
 import { isHostedMode, readEnv, type EnvSource } from "./utils/env.ts";
 
 // Built-in GDPR Article 13 notice for signers on a non-hosted install when
@@ -81,8 +82,24 @@ export function resolveSignerPrivacyDeployment(
 export function buildSignerPrivacyProcessorsText(
   organizationName: string | null | undefined,
   deployment: SignerPrivacyDeployment,
+  language: SignerLanguage = "en",
 ): string {
   const namedOrganization = organizationName?.trim() || null;
+  if (language === "es") {
+    const organization = namedOrganization ?? "La organización que administra este sitio";
+    const intro = "Las demás partes del documento ven su nombre, correo electrónico y firma.";
+    const transfers = "Si la información sale del Espacio Económico Europeo, se protege mediante el Marco de Privacidad de Datos UE-EE. UU. o mediante cláusulas contractuales tipo.";
+    if (deployment.hosting === "vercel") {
+      const storage = deployment.storage === "blob"
+        ? "el almacenamiento de archivos (Vercel Blob)"
+        : "el almacenamiento de archivos configurado para el sitio";
+      return `${intro} Los proveedores que operan este sitio tratan los datos por cuenta de ${organization}: el proveedor de alojamiento (Vercel), el de base de datos (como Neon), ${storage} y el de correo electrónico (Resend). Algunos están en Estados Unidos. ${transfers}`;
+    }
+    if (deployment.storage === "blob") {
+      return `${intro} ${organization} aloja este sitio junto con su base de datos. Los proveedores de alojamiento o base de datos que utilice, el almacenamiento de archivos (Vercel Blob) y el proveedor de correo (Resend) tratan sus datos por cuenta de la organización. Algunos están en Estados Unidos. ${transfers}`;
+    }
+    return `${intro} ${organization} aloja el sitio y guarda los documentos en su propio almacenamiento junto con su base de datos. Los proveedores de alojamiento o base de datos que utilice y, cuando se envían correos, el proveedor de correo (Resend) tratan sus datos por cuenta de la organización. ${transfers}`;
+  }
   const organizationObject = namedOrganization ?? DEFAULT_ORGANIZATION_OBJECT;
   const intro =
     "The other parties to the document see your name, email and signature.";
@@ -115,8 +132,26 @@ export function buildSignerPrivacyNotice(
     "organizationName" | "retentionDays" | "supportAddress"
   >,
   env: EnvSource = process.env,
+  language: SignerLanguage = "en",
 ): SignerPrivacyNotice {
   const namedOrganization = settings.organizationName?.trim() || null;
+  if (language === "es") {
+    const organizationSubject = namedOrganization ?? "La organización que administra este sitio";
+    const organizationObject = namedOrganization ?? "la organización que administra este sitio";
+    const deployment = resolveSignerPrivacyDeployment(env);
+    return {
+      contact: buildPublicSupportLink(settings.supportAddress),
+      deployment,
+      description: `${organizationSubject} usa este sitio para enviar documentos para firma electrónica. Este aviso explica qué datos se recopilan al firmar, para qué se usan y qué puede hacer al respecto.`,
+      organizationObject,
+      organizationSubject,
+      processors: buildSignerPrivacyProcessorsText(namedOrganization, deployment, language),
+      retention: settings.retentionDays
+        ? `Los documentos finalizados y sus registros de auditoría se eliminan ${settings.retentionDays} días después de finalizarse.`
+        : "Los documentos finalizados y sus registros de auditoría se conservan hasta que la organización los elimina. Sirven como evidencia de un acuerdo y la ley puede exigir que se guarden durante años.",
+      rights: `Puede pedir a ${organizationObject} una copia de sus datos, su rectificación o eliminación, o solicitar que se limite su uso u oponerse a él. Un registro firmado puede conservarse pese a una solicitud de eliminación mientras se necesite como evidencia o por obligación legal (artículo 17.3 del RGPD). También puede presentar una reclamación ante la autoridad de protección de datos del lugar donde vive o trabaja.`,
+    };
+  }
   const organizationSubject = namedOrganization ?? DEFAULT_ORGANIZATION_SUBJECT;
   const organizationObject = namedOrganization ?? DEFAULT_ORGANIZATION_OBJECT;
   const deployment = resolveSignerPrivacyDeployment(env);
@@ -144,6 +179,7 @@ export function buildSignerPrivacyNotice(
 export function resolveSignerPrivacyPage(
   settings: SignerPrivacySettings,
   env: EnvSource = process.env,
+  language: SignerLanguage = "en",
 ): SignerPrivacyPageResolution {
   if (isHostedMode(env) || settings.hosted) {
     return { destination: "/privacy", kind: "redirect" };
@@ -157,6 +193,6 @@ export function resolveSignerPrivacyPage(
 
   return {
     kind: "notice",
-    notice: buildSignerPrivacyNotice(settings, env),
+    notice: buildSignerPrivacyNotice(settings, env, language),
   };
 }

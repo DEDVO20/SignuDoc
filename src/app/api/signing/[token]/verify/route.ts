@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
+import { getSignerLanguage } from "@/lib/signer-language";
+import { signingErrorMessage } from "@/lib/signing-messages";
+
 import { getDb } from "@/lib/db/connection";
 import { logRouteError } from "@/lib/security/logging";
 import {
@@ -34,12 +37,13 @@ const NO_STORE = { "cache-control": "private, no-store" };
 
 export async function POST(request: Request, context: VerifyRouteContext) {
   const { token } = await context.params;
+  const translate = signingErrorMessage.bind(null, getSignerLanguage());
   // Codes are short: few tries per link, whatever address they come from.
   const rateLimitResponse = await applyPublicLinkRateLimit({
     category: "signing_verify",
     key: buildRateLimitKey(["signing-verify", token]),
     limit: 10,
-    message: "Too many tries. Wait a few minutes and try again.",
+    message: translate("Too many tries. Wait a few minutes and try again."),
     request,
     windowMs: 15 * 60 * 1000,
   });
@@ -80,21 +84,21 @@ export async function POST(request: Request, context: VerifyRouteContext) {
   } catch (error) {
     if (error instanceof ZodError) {
       return NextResponse.json(
-        { error: "Enter the code." },
+        { error: translate("Enter the code.") },
         { headers: NO_STORE, status: 400 },
       );
     }
 
     if (error instanceof SigningMutationError) {
       return NextResponse.json(
-        { error: error.message },
+        { error: translate(error.message) },
         { headers: NO_STORE, status: error.statusCode },
       );
     }
 
     if (error instanceof SigningAccessError) {
       return NextResponse.json(
-        { error: error.message, state: error.state },
+        { error: translate(error.message), state: error.state },
         { headers: NO_STORE, status: error.statusCode },
       );
     }
@@ -107,7 +111,7 @@ export async function POST(request: Request, context: VerifyRouteContext) {
     });
 
     return NextResponse.json(
-      { error: "The code could not be checked right now." },
+      { error: translate("The code could not be checked right now.") },
       { headers: NO_STORE, status: 500 },
     );
   }

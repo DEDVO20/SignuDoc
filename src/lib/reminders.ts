@@ -33,9 +33,11 @@ import {
   buildAccountLine,
   buildDeadlineLine,
   buildSharedAddressLine,
+  buildSigningInvitationEmail,
   describeRequestedAction,
   subjectForSigner,
 } from "./services/signing-invitation-email.ts";
+import { getSignerLanguage } from "./signer-language.ts";
 import { findSignersSharingEmailOrNone } from "./signers-sharing-email.ts";
 import { isEmbeddedEnvelope } from "./embedding.ts";
 import { withUserEmailLegalFooter } from "./services/email-legal-footer.ts";
@@ -267,6 +269,18 @@ function buildReminderEmail(input: {
   signingUrl: string;
 }) {
   const automatic = input.kind === "automatic";
+  const template = automatic ? "automatic_reminder" : "manual_nudge";
+  if (getSignerLanguage() === "es") {
+    return {
+      ...buildSigningInvitationEmail({
+        ...input,
+        language: "es",
+        reminder: automatic ? "automatic" : "manual",
+        role: input.signerRole,
+      }),
+      template,
+    };
+  }
   const action = describeRequestedAction(input.signerRole);
   const subject = subjectForSigner(
     automatic
@@ -321,9 +335,7 @@ function buildReminderEmail(input: {
   return {
     htmlBody: legalFooter.htmlBody,
     subject,
-    template: automatic
-      ? ("automatic_reminder" as const)
-      : ("manual_nudge" as const),
+    template,
     textBody: legalFooter.textBody,
     to: input.signerEmail,
   };

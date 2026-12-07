@@ -95,7 +95,7 @@ import {
   resolveEmailAddresses,
   type EmailService,
 } from "./services/email.ts";
-import { withUserEmailLegalFooter } from "./services/email-legal-footer.ts";
+import { buildVoidNotificationEmail } from "./services/void-notification-email.ts";
 import { buildSigningInvitationEmail } from "./services/signing-invitation-email.ts";
 import {
   findTypedValueTooLongForField,
@@ -151,7 +151,6 @@ import {
   type SteppedSigner,
 } from "./signing-steps.ts";
 import { findSignNowSigner } from "./sign-now.ts";
-import { escapeHtml } from "./utils/html.ts";
 import { hasEmbedOrigins, isEmbeddedEnvelope } from "./embedding.ts";
 import { releaseSentWebhook } from "./webhooks/outbox.ts";
 import { type DateFormat } from "./signing-date.ts";
@@ -1740,48 +1739,6 @@ function describeSigningOrderProblem(
   return missingSignatureSigner
     ? `Every signer must have at least one Signature field before sending. ${missingSignatureSigner.name} is missing one.`
     : null;
-}
-
-function buildVoidNotificationEmail(input: {
-  branding: Branding;
-  envelopeId: string;
-  envelopeTitle: string;
-  senderName: string;
-  signerEmail: string;
-  signerName: string;
-  /** The signer had already signed, so the document they signed won't be completed. */
-  signerSigned?: boolean;
-}) {
-  const subject = `"${input.envelopeTitle}" was voided by ${input.senderName}`;
-  const outcome = input.signerSigned
-    ? "The signing process has been canceled, so the document you signed will not be completed. No further action is needed."
-    : "The signing process has been canceled. No further action is needed.";
-  const textBody = [
-    `Hi ${input.signerName},`,
-    "",
-    `${input.senderName} voided "${input.envelopeTitle}" in ${input.branding.productName}.`,
-    outcome,
-  ].join("\n");
-  const htmlBody = [
-    `<p>Hi ${escapeHtml(input.signerName)},</p>`,
-    `<p>${escapeHtml(input.senderName)} voided &ldquo;${escapeHtml(input.envelopeTitle)}&rdquo; in ${escapeHtml(input.branding.productName)}.</p>`,
-    `<p>${escapeHtml(outcome)}</p>`,
-  ].join("");
-  const legalFooter = withUserEmailLegalFooter(
-    {
-      htmlBody,
-      textBody,
-    },
-    input.branding,
-  );
-
-  return {
-    htmlBody: legalFooter.htmlBody,
-    subject,
-    template: "void_notification" as const,
-    textBody: legalFooter.textBody,
-    to: input.signerEmail,
-  };
 }
 
 const SIGNATURE_LEVEL_NAMES = {
@@ -4441,7 +4398,6 @@ async function voidSentEnvelopeOnce(
           const delivery = await emailService.send(
             buildVoidNotificationEmail({
               branding,
-              envelopeId,
               envelopeTitle: envelope.title,
               senderName: input.senderName,
               signerEmail: signer.email,

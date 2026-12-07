@@ -1,7 +1,7 @@
+import { getSignerLanguage } from "@/lib/signer-language";
+import { signingMessage } from "@/lib/signing-messages";
 import { Brand } from "@/components/layout/brand";
 import { PublicLegalFooter } from "@/components/layout/public-legal-links";
-
-const fallbackEnvelopeTitle = "this document";
 
 type SigningDoneShellProps = {
   /** An approver approved, rather than a signer signing. */
@@ -16,10 +16,11 @@ export function SigningDoneShell({
   embedded = false,
   envelopeTitle,
 }: SigningDoneShellProps) {
+  const t = signingMessage.bind(null, getSignerLanguage());
   const resolvedEnvelopeTitle =
     envelopeTitle && envelopeTitle.trim().length > 0
       ? envelopeTitle.trim()
-      : fallbackEnvelopeTitle;
+      : t("this document");
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -55,22 +56,21 @@ export function SigningDoneShell({
           </div>
 
           <h1 className="mt-7 text-[clamp(1.875rem,4.5vw,2.375rem)] font-extrabold tracking-[-0.035em] text-(--fg)">
-            You&apos;re all done.
+            {t("You're all done.")}
           </h1>
           <p className="mx-auto mt-4 max-w-[480px] text-base leading-7 text-(--secondary)">
-            Your {approved ? "approval" : "signature"} has been recorded for{" "}
+            {t(approved ? "Your approval has been recorded for" : "Your signature has been recorded for")}{" "}
             <span className="font-bold text-(--fg)">
               &quot;{resolvedEnvelopeTitle}&quot;
             </span>
             .
           </p>
           <p className="mx-auto mt-3 max-w-[480px] text-base leading-7 text-(--secondary)">
-            You&apos;ll receive an email with the signed document once all
-            parties have signed.
+            {t("You'll receive an email with the signed document once all parties have signed.")}
           </p>
           {embedded ? null : (
             <p className="mt-8 inline-flex rounded-full bg-(--surface) px-4 py-2 text-sm font-semibold text-(--secondary)">
-              You can close this tab.
+              {t("You can close this tab.")}
             </p>
           )}
         </section>

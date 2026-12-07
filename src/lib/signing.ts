@@ -81,7 +81,6 @@ import {
 } from "./services/pdf-finalize.ts";
 import {
   buildSigningInvitationEmail,
-  subjectForSigner,
 } from "./services/signing-invitation-email.ts";
 import { findSignersSharingEmailOrNone } from "./signers-sharing-email.ts";
 import { readEmbedEvidence } from "./embedding.ts";
@@ -103,6 +102,8 @@ import {
 } from "./types/domain.ts";
 import { getEnv } from "./utils/env.ts";
 import { escapeHtml } from "./utils/html.ts";
+import { getSignerLanguage } from "./signer-language.ts";
+import { signingMessage } from "./signing-messages.ts";
 import {
   isEnvelopeExpired,
   nextSignerLinkExpiresAt,
@@ -112,6 +113,7 @@ import { consumeRateLimit, refundRateLimit } from "./security/rate-limit.ts";
 import {
   buildDisclosureSections,
   CONSENT_STATEMENT,
+  SPANISH_CONSENT_STATEMENT,
   disclosureSectionsAsText,
   getDisclosureVersion,
   normalizeCustomDisclosure,
@@ -497,6 +499,45 @@ function buildCompletionSignerEmail(input: {
   signerName: string;
   signedDownloadUrl: string;
 }) {
+  if (getSignerLanguage() === "es") {
+    const t = signingMessage.bind(null, "es");
+    const paragraphs = [
+      t("Hi {name},", { name: input.signerName }),
+      t("“{title}” from {sender} has been fully signed in {product}.", {
+        title: input.envelopeTitle,
+        sender: input.senderName,
+        product: input.branding.productName,
+      }),
+      ...(input.copyOnly
+        ? [t("{sender} asked for you to receive a copy.", { sender: input.senderName })]
+        : []),
+      t(input.attached
+        ? "The completed document and its certificate are attached. Keep them: they are your copy of the agreement."
+        : "The completed document and its certificate are ready."),
+      t("Download links are available for {days} days. An expired link offers to send a new one.", {
+        days: RECIPIENT_DOWNLOAD_LINK_TTL_DAYS,
+      }),
+    ];
+    const links = [
+      { label: t("Download signed PDF"), url: input.signedDownloadUrl },
+      { label: t("Download redacted certificate"), url: input.evidenceDownloadUrl },
+    ];
+    return {
+      ...withUserEmailLegalFooter({
+        htmlBody: [
+          ...paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`),
+          ...links.map(({ label, url }) => `<p><a href="${escapeHtml(url)}">${escapeHtml(label)}</a></p>`),
+        ].join(""),
+        textBody: [
+          ...paragraphs,
+          ...links.map(({ label, url }) => `${label}: ${url}`),
+        ].join("\n\n"),
+      }, input.branding, undefined, "es"),
+      subject: t("“{title}” is fully signed", { title: input.envelopeTitle }),
+      template: "completion_notification" as const,
+      to: input.signerEmail,
+    };
+  }
   const subject = `"${input.envelopeTitle}" is fully signed`;
   const textBody = [
     `Hi ${input.signerName},`,
@@ -1564,32 +1605,42 @@ export async function sendSignerEmailCode(
   const sharedAddress = (
     await findSignersSharingEmailOrNone(context.envelope.id, database)
   ).has(context.signer.id!);
+  const language = getSignerLanguage();
+  const t = signingMessage.bind(null, language);
+  const greeting = t("Hi {name},", { name: context.signer.name });
+  const introduction = t("Your code to open “{title}” in {product} is:", {
+    title: context.envelope.title,
+    product: branding.productName,
+  });
+  const validity = t(
+    "It works for {minutes} minutes. If you did not just open a signing link, ignore this email.",
+    { minutes },
+  );
+  const subject = t('Your code for "{title}"', { title: context.envelope.title });
   const textBody = [
-    `Hi ${context.signer.name},`,
+    greeting,
     "",
-    `Your code to open "${context.envelope.title}" in ${branding.productName} is:`,
+    introduction,
     "",
     issued.code,
     "",
-    `It works for ${String(minutes)} minutes. If you did not just open a signing link, ignore this email.`,
+    validity,
   ].join("\n");
   const htmlBody = [
-    `<p>Hi ${escapeHtml(context.signer.name)},</p>`,
-    `<p>Your code to open &ldquo;${escapeHtml(context.envelope.title)}&rdquo; in ${escapeHtml(branding.productName)} is:</p>`,
+    `<p>${escapeHtml(greeting)}</p>`,
+    `<p>${escapeHtml(introduction)}</p>`,
     `<p style="font-size:24px;font-weight:700;letter-spacing:4px">${issued.code}</p>`,
-    `<p>It works for ${String(minutes)} minutes. If you did not just open a signing link, ignore this email.</p>`,
+    `<p>${escapeHtml(validity)}</p>`,
   ].join("");
-  const body = withUserEmailLegalFooter({ htmlBody, textBody }, branding);
+  const body = withUserEmailLegalFooter({ htmlBody, textBody }, branding, undefined, language);
   let delivery: Awaited<ReturnType<EmailService["send"]>>;
 
   try {
     delivery = await emailService.send({
       htmlBody: body.htmlBody,
-      subject: subjectForSigner(
-        `Your code for "${context.envelope.title}"`,
-        context.signer.name,
-        sharedAddress,
-      ),
+      subject: sharedAddress
+        ? t("For {name}: {subject}", { name: context.signer.name, subject })
+        : subject,
       template: "signing_code",
       textBody: body.textBody,
       to: context.signer.email,
@@ -1689,7 +1740,7 @@ export async function verifySignerCheck(
       );
 
       throw new SigningMutationError(
-        describeSigningCredentialFailure(result),
+        describeSigningCredentialFailure(result, getSignerLanguage()),
         400,
       );
     }
@@ -1852,6 +1903,7 @@ async function readSignerDisclosure(
   const customDisclosure = normalizeCustomDisclosure(
     settings.consentDisclosure,
   );
+  const language = customDisclosure === null ? getSignerLanguage() : "en";
 
   const sections = buildDisclosureSections(
     {
@@ -1859,6 +1911,7 @@ async function readSignerDisclosure(
       senderName: normalizeSenderName(context.sender),
     },
     customDisclosure,
+    language,
   );
 
   return {
@@ -1867,13 +1920,14 @@ async function readSignerDisclosure(
     atFinish: settings.consentAtFinish,
     customDisclosure,
     sections,
+    statement: language === "es" ? SPANISH_CONSENT_STATEMENT : CONSENT_STATEMENT,
     // A custom disclosure is named by the words as this signer reads them,
     // filled in, so a change to the support address or the sender's name
     // after the page loaded is refused too, and the record holds the words
     // that were shown.
     version:
       customDisclosure === null
-        ? getDisclosureVersion(null)
+        ? getDisclosureVersion(null, language)
         : getDisclosureVersion(disclosureSectionsAsText(sections)),
   };
 }
@@ -1900,7 +1954,10 @@ export async function recordSignerConsent(
 
   if (parsed.disclosureVersion !== disclosureVersion) {
     throw new SigningMutationError(
-      "The disclosure has changed. Reload the page to read the current one.",
+      signingMessage(
+        getSignerLanguage(),
+        "The disclosure has changed. Reload the page to read the current one.",
+      ),
       409,
     );
   }
@@ -1966,12 +2023,13 @@ export async function recordSignerConsent(
           // disclosure can be changed or taken away later, so the words the
           // signer saw, filled in as they read them, are kept with the
           // record.
-          ...(disclosure.customDisclosure === null
+          ...(disclosure.customDisclosure === null &&
+          disclosure.statement === CONSENT_STATEMENT
             ? {}
             : {
                 disclosureText: disclosureSectionsAsText(disclosure.sections),
               }),
-          statement: CONSENT_STATEMENT,
+          statement: disclosure.statement,
         },
         userAgent: requestMeta.userAgent ?? null,
       },
@@ -2200,7 +2258,7 @@ export async function getSigningPayloadForToken(
     disclosure: {
       atFinish: disclosure.atFinish,
       sections: disclosure.sections,
-      statement: CONSENT_STATEMENT,
+      statement: disclosure.statement,
       version: disclosure.version,
     },
     declineUrl: getSigningDeclineUrl(token),

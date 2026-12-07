@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 
+import { getSignerLanguage } from "@/lib/signer-language";
+import { signingErrorMessage } from "@/lib/signing-messages";
+
 import { getDb } from "@/lib/db/connection";
 import { logRouteError } from "@/lib/security/logging";
 import {
@@ -23,11 +26,12 @@ const NO_STORE = { "cache-control": "private, no-store" };
 
 export async function POST(request: Request, context: EmailCodeRouteContext) {
   const { token } = await context.params;
+  const translate = signingErrorMessage.bind(null, getSignerLanguage());
   const rateLimitResponse = await applyPublicLinkRateLimit({
     category: "signing_email_code",
     key: buildRateLimitKey(["signing-email-code", token]),
     limit: 5,
-    message: "Several codes were sent already. Check your email.",
+    message: translate("Several codes were sent already. Check your email."),
     request,
     windowMs: 60 * 60 * 1000,
   });
@@ -44,14 +48,14 @@ export async function POST(request: Request, context: EmailCodeRouteContext) {
   } catch (error) {
     if (error instanceof SigningMutationError) {
       return NextResponse.json(
-        { error: error.message },
+        { error: translate(error.message) },
         { headers: NO_STORE, status: error.statusCode },
       );
     }
 
     if (error instanceof SigningAccessError) {
       return NextResponse.json(
-        { error: error.message, state: error.state },
+        { error: translate(error.message), state: error.state },
         { headers: NO_STORE, status: error.statusCode },
       );
     }
@@ -64,7 +68,7 @@ export async function POST(request: Request, context: EmailCodeRouteContext) {
     });
 
     return NextResponse.json(
-      { error: "The code could not be sent right now." },
+      { error: translate("The code could not be sent right now.") },
       { headers: NO_STORE, status: 500 },
     );
   }

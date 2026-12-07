@@ -11,6 +11,7 @@
 import { createHash } from "node:crypto";
 
 import { tidyDisclosureText } from "./consent-disclosure-notice.ts";
+import type { SignerLanguage } from "./signer-language.ts";
 
 export const ELECTRONIC_RECORDS_DISCLOSURE_VERSION = "2026-11-13";
 
@@ -82,6 +83,38 @@ export function standardDisclosureTemplate(): string {
 
 export const CONSENT_STATEMENT =
   "I have read the disclosure above, I can open and save PDF files on this device, and I agree to use electronic records and signatures for this document.";
+
+export const SPANISH_CONSENT_STATEMENT =
+  "He leído el aviso anterior, puedo abrir y guardar archivos PDF en este dispositivo y acepto usar documentos y firmas electrónicas para este documento.";
+
+function spanishDisclosure(party: DisclosureParty): DisclosureSection[] {
+  const sender = party.senderName;
+  const contact = party.contactAddress
+    ? `${sender} en ${party.contactAddress}`
+    : sender;
+  return [
+    {
+      heading: "Uso de documentos y firmas electrónicas",
+      text: `${sender} le pide que reciba y firme este documento por vía electrónica en lugar de hacerlo en papel. Si acepta, su firma electrónica tiene el mismo efecto que una firma manuscrita y los documentos que reciba por este medio se consideran entregados por escrito.`,
+    },
+    {
+      heading: "Puede elegir el papel",
+      text: `Puede optar por no aceptar. Para firmar en papel o pedir una copia en papel después de firmar, comuníquese con ${contact}. La copia en papel es gratuita a menos que ${sender} le informe lo contrario antes de que la solicite.`,
+    },
+    {
+      heading: "Cómo retirar su consentimiento",
+      text: `Puede retirar su consentimiento en cualquier momento antes de firmar. Para hacerlo, rehúse firmar o avise a ${contact}. Retirar el consentimiento no anula una firma que ya haya realizado.`,
+    },
+    {
+      heading: "Qué necesita",
+      text: "Necesita un navegador actualizado y un dispositivo que pueda abrir y guardar archivos PDF. Recibirá el documento firmado por correo, así que mantenga su dirección actualizada con el remitente. Descargue y conserve la copia firmada como constancia.",
+    },
+    {
+      heading: "Qué cubre este consentimiento",
+      text: "Este documento y los avisos relacionados que se le envíen a través de este sitio.",
+    },
+  ];
+}
 
 /**
  * A custom disclosure as it is stored: line endings made the same and the
@@ -156,11 +189,14 @@ export function validateCustomDisclosure(
 export function buildDisclosureSections(
   party: DisclosureParty,
   customText: string | null | undefined,
+  language: SignerLanguage = "en",
 ): DisclosureSection[] {
   const normalized = normalizeCustomDisclosure(customText);
 
   if (normalized === null) {
-    return buildElectronicRecordsDisclosure(party);
+    return language === "es"
+      ? spanishDisclosure(party)
+      : buildElectronicRecordsDisclosure(party);
   }
 
   const contact = contactFor(party);
@@ -234,11 +270,14 @@ export function toStoredCustomDisclosure(
  */
 export function getDisclosureVersion(
   customText: string | null | undefined,
+  language: SignerLanguage = "en",
 ): string {
   const normalized = normalizeCustomDisclosure(customText);
 
   if (normalized === null) {
-    return ELECTRONIC_RECORDS_DISCLOSURE_VERSION;
+    return language === "es"
+      ? `${ELECTRONIC_RECORDS_DISCLOSURE_VERSION}-es`
+      : ELECTRONIC_RECORDS_DISCLOSURE_VERSION;
   }
 
   const fingerprint = createHash("sha256")
