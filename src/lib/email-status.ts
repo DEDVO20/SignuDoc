@@ -659,5 +659,8 @@ export function emailNeedsAttention(
     return true;
   }
 
-  return settings.emailReadyAt === null;
+  // A mark earned through SMTP (it names the route) says nothing about
+  // Resend, so an install that moved back to Resend is warned until Resend
+  // itself is seen working.
+  return settings.emailReadyAt === null || settings.emailReadyVia !== null;
 }

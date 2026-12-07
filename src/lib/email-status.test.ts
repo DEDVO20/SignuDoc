@@ -659,6 +659,22 @@ test("the administrator is told about email until it has been seen working", () 
   assert.equal(emailNeedsAttention(settings, env), true);
   assert.equal(emailNeedsAttention(readySettings, env), false);
 
+  // A mark earned through SMTP does not vouch for Resend.
+  assert.equal(
+    emailNeedsAttention(
+      resolveSettings(
+        {
+          ...stored,
+          emailReadyAt: 1_800_000_100,
+          emailReadyVia: "smtp.example.test|587|starttls|user|sender",
+        },
+        env,
+      ),
+      env,
+    ),
+    true,
+  );
+
   // Nothing to set up when messages are legitimately being captured locally.
   assert.equal(
     emailNeedsAttention(settings, { EMAIL_DRIVER: "capture" }),
