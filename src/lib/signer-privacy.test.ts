@@ -17,6 +17,19 @@ const baseSettings: SignerPrivacySettings = {
   supportAddress: "help@example.test",
 };
 
+test("the Spanish privacy notice reflects the configured storage and retention", () => {
+  const notice = buildSignerPrivacyNotice(
+    { ...baseSettings, retentionDays: 90 },
+    { STORAGE_DRIVER: "local" },
+    "es",
+  );
+  assert.match(notice.description, /Acme Documents usa este sitio/);
+  assert.match(notice.processors, /su propio almacenamiento/);
+  assert.doesNotMatch(notice.processors, /Vercel Blob/);
+  assert.match(notice.retention, /90 días/);
+  assert.match(notice.rights, /Puede pedir a Acme Documents/);
+});
+
 test("resolveSignerPrivacyDeployment detects hosting and storage combinations", () => {
   assert.deepEqual(resolveSignerPrivacyDeployment({}), {
     hosting: "self-hosted",

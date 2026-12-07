@@ -98,7 +98,7 @@ export function buildSignerPrivacyProcessorsText(
     if (deployment.storage === "blob") {
       return `${intro} ${organization} aloja este sitio junto con su base de datos. Los proveedores de alojamiento o base de datos que utilice, el almacenamiento de archivos (Vercel Blob) y el proveedor de correo (Resend) tratan sus datos por cuenta de la organización. Algunos están en Estados Unidos. ${transfers}`;
     }
-    return `${intro} ${organization} aloja el sitio y guarda los documentos en su propio almacenamiento junto con su base de datos. Los proveedores de alojamiento o base de datos que utilice y, cuando se envían correos, el proveedor de correo (Resend) tratan sus datos por cuenta de la organización. ${transfers}`;
+    return `${intro} ${organization} aloja el sitio y guarda los documentos en su propio almacenamiento junto con su base de datos. Los proveedores de alojamiento o base de datos que utilice y, cuando se envían correos, el proveedor de correo (Resend) tratan sus datos por cuenta de la organización. Si alguno de esos servicios está en Estados Unidos y la información sale del Espacio Económico Europeo, se protege mediante el Marco de Privacidad de Datos UE-EE. UU. o mediante cláusulas contractuales tipo.`;
   }
   const organizationObject = namedOrganization ?? DEFAULT_ORGANIZATION_OBJECT;
   const intro =

@@ -7,10 +7,13 @@ import { PublicLegalFooter } from "@/components/layout/public-legal-links";
 import { PublicSessionMenu } from "@/components/layout/public-session-menu";
 import { buildBranding, type Branding } from "@/lib/branding";
 import { getBranding, resolveSettings } from "@/lib/settings";
+import type { SignerLanguage } from "@/lib/signer-language";
+import { signingMessage } from "@/lib/signing-messages";
 
 type PublicDocumentShellProps = {
   children: ReactNode;
   description: string;
+  language?: SignerLanguage;
   /** For policies. A page that is a tool, not a policy, leaves it out. */
   lastUpdated?: string;
   title: string;
@@ -35,6 +38,7 @@ async function loadBranding(): Promise<Branding> {
 export async function PublicDocumentShell({
   children,
   description,
+  language,
   lastUpdated,
   title,
 }: PublicDocumentShellProps) {
@@ -47,6 +51,7 @@ export async function PublicDocumentShell({
     <BrandingProvider branding={branding}>
       <PublicDocumentPage
         description={description}
+        language={language}
         lastUpdated={lastUpdated}
         title={title}
       >
@@ -59,6 +64,7 @@ export async function PublicDocumentShell({
 function PublicDocumentPage({
   children,
   description,
+  language = "en",
   lastUpdated,
   title,
 }: PublicDocumentShellProps) {
@@ -80,7 +86,7 @@ function PublicDocumentPage({
             <div className="px-6 pb-2 pt-9 sm:px-12 sm:pt-12">
               {lastUpdated ? (
                 <p className="section-eyebrow mb-3">
-                  Last updated {lastUpdated}
+                  {signingMessage(language, "Last updated {date}", { date: lastUpdated })}
                 </p>
               ) : null}
               <h1 className="max-w-[20ch] text-[clamp(2rem,4.5vw,3rem)] font-extrabold leading-[1.06] tracking-[-0.035em] text-(--fg)">
