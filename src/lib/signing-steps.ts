@@ -1,4 +1,6 @@
 import type { SignerStatus } from "./types/domain.ts";
+import type { SignerLanguage } from "./signer-language.ts";
+import { signingMessage } from "./signing-messages.ts";
 
 // The signing order is a list of steps. Each signer is in one step, and the
 // signers who share a step sign at the same time: they are all invited when
@@ -262,14 +264,19 @@ export function moveListedSigner<T extends ListedSigner>(
 /** "2 signers", or "2 signers · 1 approver" when someone only approves. */
 export function describeSigningOrderCount(
   people: readonly { role?: string | null }[],
+  language: SignerLanguage = "en",
 ): string {
   const approverCount = people.filter(
     (person) => person.role === "approver",
   ).length;
   const signerCount = people.length - approverCount;
-  const signers = `${String(signerCount)} ${signerCount === 1 ? "signer" : "signers"}`;
+  const signers = signingMessage(
+    language,
+    signerCount === 1 ? "{count} signer" : "{count} signers",
+    { count: signerCount },
+  );
 
   return approverCount > 0
-    ? `${signers} · ${String(approverCount)} ${approverCount === 1 ? "approver" : "approvers"}`
+    ? `${signers} · ${signingMessage(language, approverCount === 1 ? "{count} approver" : "{count} approvers", { count: approverCount })}`
     : signers;
 }

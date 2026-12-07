@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 
 import { AppShell } from "@/components/layout/app-shell";
 import { BrandingProvider } from "@/components/layout/branding-provider";
+import { SigningLanguageProvider } from "@/components/signing/signing-language-provider";
+import { getSignerLanguage } from "@/lib/signer-language";
 import { isAdminUser } from "@/lib/auth/admin";
 import { getAuthSession } from "@/lib/auth/server";
 import { buildBranding } from "@/lib/branding";
@@ -40,17 +42,19 @@ export default async function AuthenticatedAppLayout({
 
   return (
     <BrandingProvider branding={buildBranding(settings)}>
-      <AppShell
-        // Only the administrator can do anything about email, so only the
-        // administrator is told when it still needs setting up.
-        showEmailSetupNotice={isAdmin && emailNeedsAttention(settings)}
-        user={{
-          email: session.user.email,
-          name: session.user.name,
-        }}
-      >
-        {children}
-      </AppShell>
+      <SigningLanguageProvider language={getSignerLanguage()}>
+        <AppShell
+          // Only the administrator can do anything about email, so only the
+          // administrator is told when it still needs setting up.
+          showEmailSetupNotice={isAdmin && emailNeedsAttention(settings)}
+          user={{
+            email: session.user.email,
+            name: session.user.name,
+          }}
+        >
+          {children}
+        </AppShell>
+      </SigningLanguageProvider>
     </BrandingProvider>
   );
 }

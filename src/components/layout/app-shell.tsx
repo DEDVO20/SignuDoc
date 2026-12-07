@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ComponentProps, type ReactNode } from "react";
 
+import { useSigningMessages } from "@/components/signing/signing-language-provider";
 import { Brand } from "@/components/layout/brand";
 import {
   primaryNavItems,
@@ -39,6 +40,7 @@ export function AppShell({
   showEmailSetupNotice = false,
   user,
 }: AppShellProps) {
+  const t = useSigningMessages();
   const pathname = usePathname() ?? "/dashboard";
   const router = useRouter();
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -72,7 +74,7 @@ export function AppShell({
           <div className="flex min-w-0 items-center gap-7">
             <Brand href="/" />
             <nav
-              aria-label="Workspace"
+              aria-label={t("Workspace")}
               className="hidden items-center gap-1 md:flex"
             >
               {primaryNavItems.map((item) => (
@@ -88,7 +90,7 @@ export function AppShell({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                aria-label={`Account menu for ${user.name}`}
+                aria-label={t("Account menu for {name}", { name: user.name })}
                 className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-[#ffd9c2] text-[0.8125rem] font-bold text-[#7a3412] transition hover:ring-4 hover:ring-[rgba(28,29,43,0.06)]"
                 type="button"
               >
@@ -106,7 +108,7 @@ export function AppShell({
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <Link href="/settings">Settings</Link>
+                <Link href="/settings">{t("Settings")}</Link>
               </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={isSigningOut}
@@ -122,13 +124,13 @@ export function AppShell({
                 }}
                 variant="destructive"
               >
-                {isSigningOut ? "Signing out..." : "Sign out"}
+                {isSigningOut ? t("Signing out...") : t("Sign out")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
           <nav
-            aria-label="Workspace"
+            aria-label={t("Workspace")}
             className="-mx-1 flex w-full items-center gap-1 overflow-x-auto px-1 pb-1 md:hidden"
           >
             {primaryNavItems.map((item) => (
@@ -150,15 +152,14 @@ export function AppShell({
               role="status"
             >
               <p className="text-sm leading-6 text-(--fg)">
-                <span className="font-bold">Email is not set up yet.</span>{" "}
-                Until it is, signers and new users will not receive messages
-                from this site.
+                <span className="font-bold">{t("Email is not set up yet.")}</span>{" "}
+                {t("Until it is, signers and new users will not receive messages from this site.")}
               </p>
               <Link
                 className="shrink-0 text-sm font-bold text-(--warning) underline underline-offset-4"
                 href="/settings#organization"
               >
-                Finish email setup
+                {t("Finish email setup")}
               </Link>
             </div>
           ) : null}
@@ -176,6 +177,7 @@ function AppNavLink({
   currentSection: ShellSection;
   item: ShellNavItem;
 }) {
+  const t = useSigningMessages();
   const isActive = currentSection === resolveSection(item.href);
 
   return (
@@ -189,7 +191,7 @@ function AppNavLink({
       )}
       href={item.href}
     >
-      {item.label}
+      {t(item.label)}
     </Link>
   );
 }

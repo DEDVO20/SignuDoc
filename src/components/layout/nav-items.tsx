@@ -1,8 +1,9 @@
+import type { SigningTranslator } from "@/lib/signing-messages";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export type ShellNavItem = {
   href: string;
-  label: string;
+  label: Parameters<SigningTranslator>[0];
 };
 
 export const primaryNavItems: ShellNavItem[] = [

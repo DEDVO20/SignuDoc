@@ -3,6 +3,8 @@
 import { PlusIcon } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
 
+import { useSigningMessages } from "@/components/signing/signing-language-provider";
+import { useSigningLanguage } from "@/components/signing/signing-language-provider";
 import type { DashboardEnvelopeListItem } from "@/lib/envelopes";
 import {
   DashboardDocumentsHeader,
@@ -37,6 +39,7 @@ export function DashboardShell({
   view,
   views,
 }: DashboardShellProps) {
+  const language = useSigningLanguage();
   const [searchValue, setSearchValue] = useState(initialSearch);
   const [selectedFilter, setSelectedFilter] = useState<DashboardFilter>("All");
 
@@ -88,7 +91,7 @@ export function DashboardShell({
 
   return (
     <div className="space-y-5">
-      <DashboardDocumentsHeader view={view} views={views} />
+      <DashboardDocumentsHeader language={language} view={view} views={views} />
 
       {initialState === "empty" ? (
         view === "all" ? (
@@ -98,6 +101,7 @@ export function DashboardShell({
         )
       ) : (
         <DashboardDocumentsPanel
+          language={language}
           envelopes={envelopes}
           filteredEnvelopes={filteredEnvelopes}
           isError={isError}
@@ -116,6 +120,7 @@ export function DashboardShell({
 }
 
 function EmptyInstallState() {
+  const t = useSigningMessages();
   return (
     <section
       className="panel px-6 py-14 text-center sm:py-20"
@@ -123,16 +128,17 @@ function EmptyInstallState() {
       data-animate-delay="1"
     >
       <h2 className="text-2xl font-extrabold tracking-[-0.03em] text-(--fg)">
-        No envelopes yet
+        {t("No envelopes yet")}
       </h2>
       <p className="mt-2 text-[0.9375rem] leading-6 text-(--secondary)">
-        Nobody in your organization has started an envelope.
+        {t("Nobody in your organization has started an envelope.")}
       </p>
     </section>
   );
 }
 
 function EmptyDashboardState() {
+  const t = useSigningMessages();
   return (
     <section
       className="panel px-6 py-14 sm:py-20"
@@ -145,10 +151,10 @@ function EmptyDashboardState() {
         </span>
         <div className="space-y-2">
           <h2 className="text-2xl font-extrabold tracking-[-0.03em] text-(--fg)">
-            No documents yet
+            {t("No documents yet")}
           </h2>
           <p className="text-[0.9375rem] leading-6 text-(--secondary)">
-            Upload a PDF and send it for signatures in minutes.
+            {t("Upload a PDF and send it for signatures in minutes.")}
           </p>
         </div>
         <ShellButton href="/envelopes/new">
@@ -157,7 +163,7 @@ function EmptyDashboardState() {
             className="size-[1.125rem]"
             strokeWidth={2.4}
           />
-          New envelope
+          {t("New envelope")}
         </ShellButton>
       </div>
     </section>

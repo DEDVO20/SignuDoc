@@ -151,6 +151,8 @@ import {
   type SteppedSigner,
 } from "./signing-steps.ts";
 import { findSignNowSigner } from "./sign-now.ts";
+import { getSignerLanguage, type SignerLanguage } from "./signer-language.ts";
+import { signingMessage } from "./signing-messages.ts";
 import { hasEmbedOrigins, isEmbeddedEnvelope } from "./embedding.ts";
 import { releaseSentWebhook } from "./webhooks/outbox.ts";
 import { type DateFormat } from "./signing-date.ts";
@@ -645,12 +647,14 @@ const TIMELINE_TONE_MAP: Record<
   voided: "danger",
 };
 
-const shortDateFormatter = new Intl.DateTimeFormat("en-US", {
+const shortDateOptions: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "short",
   timeZone: "UTC",
   year: "numeric",
-});
+};
+const shortDateFormatter = new Intl.DateTimeFormat("en-US", shortDateOptions);
+const spanishShortDateFormatter = new Intl.DateTimeFormat("es-CO", shortDateOptions);
 
 export async function createDraftEnvelope(
   userId: string,
@@ -1208,8 +1212,9 @@ function pluralize(count: number, singular: string, plural = `${singular}s`) {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
-function formatShortDate(timestamp: number): string {
-  return shortDateFormatter.format(new Date(timestamp * 1000));
+function formatShortDate(timestamp: number, language: SignerLanguage): string {
+  const formatter = language === "es" ? spanishShortDateFormatter : shortDateFormatter;
+  return formatter.format(new Date(timestamp * 1000));
 }
 
 function formatFileSize(sizeBytes: number): string {
@@ -1511,10 +1516,12 @@ function buildDashboardContextLine(
   envelope: EnvelopeRecord,
   signers: readonly PersistedSignerRecord[],
   fields: readonly PersistedFieldRecord[],
+  language: SignerLanguage,
 ): string {
+  const t = signingMessage.bind(null, language);
   if (envelope.status === "completed") {
     const sentTo = signers.map((signer) => signer.email).join(", ");
-    return sentTo.length > 0 ? `Sent to: ${sentTo}` : "Sent to: —";
+    return t("Sent to: {people}", { people: sentTo || "-" });
   }
 
   if (envelope.status === "sent") {
@@ -1531,40 +1538,53 @@ function buildDashboardContextLine(
         : "—";
 
     if (isEnvelopeExpired(envelope, Math.floor(Date.now() / 1000))) {
-      return `Expired ${formatShortDate(envelope.expiresAt!)} · was waiting on: ${waitingOn}`;
+      return t("Expired {date} · was waiting on: {people}", {
+        date: formatShortDate(envelope.expiresAt!, language),
+        people: waitingOn,
+      });
     }
 
-    return `Waiting on: ${waitingOn}`;
+    return t("Waiting on: {people}", { people: waitingOn });
   }
 
   if (envelope.status === "declined") {
     const declinedSigner = signers.find(
       (signer) => signer.status === "declined",
     );
-    return `${declinedSigner?.role === "approver" ? "Rejected" : "Declined"} by: ${declinedSigner?.email ?? "—"}`;
+    return t("{action} by: {email}", {
+      action: t(declinedSigner?.role === "approver" ? "Rejected" : "Declined"),
+      email: declinedSigner?.email ?? "-",
+    });
   }
 
   if (envelope.status === "voided") {
-    return `Voided on ${formatShortDate(envelope.voidedAt ?? envelope.updatedAt)}`;
+    return t("Voided on {date}", {
+      date: formatShortDate(envelope.voidedAt ?? envelope.updatedAt, language),
+    });
   }
 
-  return `${describeSigningOrderCount(signers)} · ${pluralize(fields.length, "field")} placed`;
+  const placed = t(fields.length === 1 ? "{count} field placed" : "{count} fields placed", {
+    count: fields.length,
+  });
+  return `${describeSigningOrderCount(signers, language)} · ${placed}`;
 }
 
-const dashboardStatusLabels: Record<EnvelopeRecord["status"], string> = {
+const dashboardStatusLabels = {
   completed: "Completed",
   declined: "Declined",
   draft: "Draft",
   sent: "Sent",
   voided: "Voided",
-};
+} as const satisfies Record<EnvelopeRecord["status"], string>;
 
 function buildDashboardStatusLabel(
   envelope: EnvelopeRecord,
   signers: readonly PersistedSignerRecord[],
+  language: SignerLanguage,
 ): string {
+  const t = signingMessage.bind(null, language);
   if (isEnvelopeExpired(envelope, Math.floor(Date.now() / 1000))) {
-    return "Expired";
+    return t("Expired");
   }
 
   // With one signer "Sent" says it all. With several, say how many are done.
@@ -1574,12 +1594,15 @@ function buildDashboardStatusLabel(
     ).length;
 
     // An approval is a turn done, not a signature.
-    return `${String(signedCount)} of ${String(signers.length)} ${
-      signers.some((signer) => signer.role === "approver") ? "done" : "signed"
-    }`;
+    return t(
+      signers.some((signer) => signer.role === "approver")
+        ? "{done} of {total} done"
+        : "{done} of {total} signed",
+      { done: signedCount, total: signers.length },
+    );
   }
 
-  return dashboardStatusLabels[envelope.status];
+  return t(dashboardStatusLabels[envelope.status]);
 }
 
 function buildFieldsBySigner(
@@ -2174,6 +2197,7 @@ async function listEnvelopes(
       )
     : null;
 
+  const language = getSignerLanguage();
   const items = envelopes.map((envelope) => {
     const signers = signersByEnvelope.get(envelope.id) ?? [];
     const fields = fieldsByEnvelope.get(envelope.id) ?? [];
@@ -2187,11 +2211,11 @@ async function listEnvelopes(
                   ownerEmail: sender.email,
                   ownerName: sender.name,
                 })
-              : "Unknown sender",
+              : signingMessage(language, "Unknown sender"),
           }
         : {}),
-      contextLine: buildDashboardContextLine(envelope, signers, fields),
-      createdAtLabel: formatShortDate(envelope.createdAt),
+      contextLine: buildDashboardContextLine(envelope, signers, fields, language),
+      createdAtLabel: formatShortDate(envelope.createdAt, language),
       expired: isEnvelopeExpired(envelope, Math.floor(Date.now() / 1000)),
       id: envelope.id,
       // The search on the server matches copy recipients too.
@@ -2202,7 +2226,7 @@ async function listEnvelopes(
         ...(sender ? [sender] : []),
       ].map((recipient) => recipient.email),
       status: envelope.status,
-      statusLabel: buildDashboardStatusLabel(envelope, signers),
+      statusLabel: buildDashboardStatusLabel(envelope, signers, language),
       title: envelope.title,
     };
   });
