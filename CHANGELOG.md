@@ -8,6 +8,17 @@ release says when it does.
 
 ## [Unreleased]
 
+### Fixed
+
+- The document seal works when the organization or product name is not Latin
+  (Thai, for example). The seal's certificate stored the name in an encoding
+  that keeps one byte per character, so the certificate could not be read and
+  every signer's last step failed with "Unable to record the approval"
+  (and "Łukasz" became "Aukasz"). A stored certificate that cannot be read is
+  replaced with a new one the next time a document is sealed, and the signer
+  name, reason and contact in the seal's signature field are written as proper
+  PDF text.
+
 ## [0.9.8] - 2026-12-06
 
 A sender who is also a signer can sign straight after sending, an
