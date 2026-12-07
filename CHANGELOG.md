@@ -36,6 +36,11 @@ release says when it does.
   web pages, and a typed signature on screen uses the font the PDF uses (Great
   Vibes, then Noto Sans, then Noto Sans Thai). The pages get small WOFF2 copies
   of these fonts, and a browser fetches one only when the text uses its letters.
+- A failed test email in Settings shows the mail provider's reason again when
+  SignuDoc runs behind a reverse proxy such as Cloudflare. The failure was
+  answered with HTTP 502, which such a proxy replaces with its own error page,
+  so the page could only say "Something went wrong". It is now answered with
+  200, and the outcome is in the response as before.
 
 ## [0.9.8] - 2026-12-06
 
