@@ -6,8 +6,10 @@ is drawn with (src/app/fonts.ts). The PDF files are whole TrueType fonts,
 too heavy to send to a browser as they are (Great Vibes alone is 450 KB),
 so the pages use WOFF2 copies cut to what each one adds:
 
-- Great Vibes, in two parts: the Latin letters most names need, and the
-  rest of the font. A browser fetches only the part a name uses.
+- Great Vibes, in two parts: every Latin letter (with the accented and
+  Vietnamese ones, so a name such as Łukasz or Việt stays in one face and
+  keeps its joins and spacing), and the rest of the font (Cyrillic, Greek
+  and symbols). A browser fetches only the part a name uses.
 - Noto Sans, only the letters Great Vibes lacks (Greek and the like).
 - Noto Sans Thai, only its Thai letters.
 
@@ -32,14 +34,15 @@ FONTS = Path("src/assets/fonts")
 WEB = FONTS / "web"
 FONTS_TS = Path("src/app/fonts.ts")
 
-# The "latin" range of the Google Fonts CSS API: the letters of most
-# Latin-script names, and common punctuation.
+# Every Latin letter, with the accented and Vietnamese ones, and common
+# punctuation: one face for any Latin-script name, so no word switches faces
+# part way through.
 LATIN = (
-    set(range(0x0000, 0x0100))
-    | {0x0131, 0x0152, 0x0153, 0x02BB, 0x02BC, 0x02C6, 0x02DA, 0x02DC}
-    | {0x0304, 0x0308, 0x0329, 0x20AC, 0x2122, 0x2191, 0x2193, 0x2212}
-    | {0x2215, 0xFEFF, 0xFFFD}
+    set(range(0x0000, 0x0250))
+    | set(range(0x0300, 0x0370))
+    | set(range(0x1E00, 0x1F00))
     | set(range(0x2000, 0x2070))
+    | {0x20AC, 0x2122}
 )
 THAI = set(range(0x0E00, 0x0E80))
 
