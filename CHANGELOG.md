@@ -32,7 +32,10 @@ release says when it does.
   marks and vowels above and below the line are placed from the font's own
   positioning rules, which the PDF library ignores (ที่, น้ำ and ปู่ were
   overlapped or missing). Long words are cut between whole letters with their
-  marks, not between a letter and its mark.
+  marks, not between a letter and its mark. The same fonts now show Thai in the
+  web pages, and a typed signature on screen uses the font the PDF uses (Great
+  Vibes, then Noto Sans, then Noto Sans Thai). The pages get small WOFF2 copies
+  of these fonts, and a browser fetches one only when the text uses its letters.
 
 ## [0.9.8] - 2026-12-06
 
