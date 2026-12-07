@@ -4,6 +4,7 @@ import { after, before, test } from "node:test";
 
 import type pg from "pg";
 
+import { replaceDbPoolForTests } from "./db/connection.ts";
 import { openTestDatabase } from "./db/test-database.ts";
 import { isReadableCertificatePem } from "./services/pdf-seal.ts";
 import {
@@ -18,10 +19,7 @@ import {
 // written as PrintableString); the next seal retires it and makes a
 // readable one instead of failing every time. Run with `npm run test:db`.
 
-const databaseUrl =
-  process.env.E2E_DATABASE_URL ??
-  "postgres://signudoc:signudoc@127.0.0.1:5432/signudoc_e2e";
-const env = { BETTER_AUTH_SECRET: "s".repeat(40), DATABASE_URL: databaseUrl };
+const env = { BETTER_AUTH_SECRET: "s".repeat(40) };
 
 type SealKeyRow = {
   certificate_pem: string;
@@ -31,12 +29,13 @@ type SealKeyRow = {
 };
 
 let database: pg.Pool;
+let replaced: pg.Pool | null = null;
 let rowsBefore: SealKeyRow[] = [];
 
 before(async () => {
-  // Settings are read through the app's own pool, which reads this.
-  process.env.DATABASE_URL ??= databaseUrl;
   database = await openTestDatabase();
+  // Settings are read through the app's own pool: point it at this one.
+  replaced = replaceDbPoolForTests(database);
 
   const existing = await database.query<SealKeyRow>(
     "select id, certificate_pem, encrypted_private_key, retired_at from seal_keys",
@@ -57,6 +56,10 @@ after(async () => {
       `,
       [row.id, row.certificate_pem, row.encrypted_private_key, row.retired_at],
     );
+  }
+
+  if (replaced) {
+    replaceDbPoolForTests(replaced);
   }
 
   await database.end();
