@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { useSigningMessages } from "@/components/signing/signing-language-provider";
+import type { SigningTranslator } from "@/lib/signing-messages";
 import { Brand } from "@/components/layout/brand";
 import { useBranding } from "@/components/layout/branding-provider";
 import { PublicLegalFooter } from "@/components/layout/public-legal-links";
@@ -15,7 +17,7 @@ type AuthShellProps = {
 
 type AuthNavAction = {
   href: string;
-  label: string;
+  label: Parameters<SigningTranslator>[0];
 };
 
 function getAuthNavAction(pathname: string): AuthNavAction {
@@ -33,6 +35,7 @@ function getAuthNavAction(pathname: string): AuthNavAction {
 }
 
 export function AuthShell({ children }: AuthShellProps) {
+  const t = useSigningMessages();
   const pathname = usePathname() ?? "/login";
   const { signupAvailable } = useBranding();
   const navAction = getAuthNavAction(pathname);
@@ -45,7 +48,7 @@ export function AuthShell({ children }: AuthShellProps) {
         <div className="page-width flex items-center justify-between gap-4 py-4">
           <Brand href="/" />
           <nav
-            aria-label="Public navigation"
+            aria-label={t("Public navigation")}
             className="flex items-center gap-3"
           >
             <PublicSessionMenu>
@@ -55,7 +58,7 @@ export function AuthShell({ children }: AuthShellProps) {
                   href={navAction.href}
                   prefetch
                 >
-                  {navAction.label}
+                  {t(navAction.label)}
                 </Link>
               ) : null}
             </PublicSessionMenu>

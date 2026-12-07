@@ -4,6 +4,8 @@ import { connection } from "next/server";
 
 import { AuthShell } from "@/components/layout/auth-shell";
 import { BrandingProvider } from "@/components/layout/branding-provider";
+import { SigningLanguageProvider } from "@/components/signing/signing-language-provider";
+import { getSignerLanguage } from "@/lib/signer-language";
 import { getInstallMetadata, redirectToSetupIfNeeded } from "@/lib/install";
 import { getBranding } from "@/lib/settings";
 
@@ -23,7 +25,9 @@ export default async function UnauthenticatedLayout({
 
   return (
     <BrandingProvider branding={await getBranding()}>
-      <AuthShell>{children}</AuthShell>
+      <SigningLanguageProvider language={getSignerLanguage()}>
+        <AuthShell>{children}</AuthShell>
+      </SigningLanguageProvider>
     </BrandingProvider>
   );
 }

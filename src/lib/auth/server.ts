@@ -16,6 +16,8 @@ import {
   type TransactionalEmailMessage,
 } from "../services/email.ts";
 import { withUserEmailLegalFooter } from "../services/email-legal-footer.ts";
+import { getSignerLanguage } from "../signer-language.ts";
+import { buildSpanishAccountEmail } from "./spanish-account-email.ts";
 import { consumeRateLimit } from "../security/rate-limit.ts";
 import {
   getClientIpHeaderNames,
@@ -104,6 +106,9 @@ function buildEmailVerificationMessage(input: {
   name: string;
   url: string;
 }) {
+  if (getSignerLanguage() === "es") {
+    return buildSpanishAccountEmail("email_verification", input);
+  }
   const { productName } = input.branding;
   const textBody = [
     `Hi ${input.name},`,
@@ -177,6 +182,9 @@ function buildPasswordResetMessage(input: {
   name: string;
   url: string;
 }) {
+  if (getSignerLanguage() === "es") {
+    return buildSpanishAccountEmail("password_reset", input);
+  }
   const { productName } = input.branding;
   const textBody = [
     `Hi ${input.name},`,

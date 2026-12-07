@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { useSigningMessages } from "@/components/signing/signing-language-provider";
 import { ShellButton } from "@/components/shared/form-shell";
 import { describeSsoError } from "@/lib/auth/sso-errors";
 
@@ -24,6 +25,7 @@ export function SsoButton({
   sso: SsoOption;
   variant?: "primary" | "secondary";
 }) {
+  const t = useSigningMessages();
   const [isBusy, setIsBusy] = useState(false);
 
   async function start() {
@@ -70,7 +72,7 @@ export function SsoButton({
       type="button"
       variant={variant}
     >
-      {label ?? `Continue with ${sso.name}`}
+      {label ?? t("Continue with {provider}", { provider: sso.name })}
     </ShellButton>
   );
 }

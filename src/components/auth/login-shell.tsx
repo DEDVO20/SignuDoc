@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 
+import { useSigningLanguage, useSigningMessages } from "@/components/signing/signing-language-provider";
+import { signingErrorMessage } from "@/lib/signing-messages";
 import { useBranding } from "@/components/layout/branding-provider";
 import {
   describeSsoError,
@@ -133,6 +135,8 @@ function LiveLoginShell({
   sso = null,
   ssoError = null,
 }: LoginShellProps) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const router = useRouter();
   const { signupAvailable } = useBranding();
   const [values, setValues] = useState<LoginFormValues>(
@@ -141,7 +145,7 @@ function LiveLoginShell({
   const [errors, setErrors] = useState<LoginFormErrors>({});
   const [bannerMessage, setBannerMessage] = useState<string | null>(
     resetError === "INVALID_TOKEN"
-      ? "This reset link is invalid or has expired."
+      ? t("This reset link is invalid or has expired.")
       : ssoError
         ? describeSsoError(ssoError, { passwordSignIn })
         : null,
@@ -257,7 +261,12 @@ function LiveLoginShell({
 
       const errorCode = (result.error as AuthErrorLike).code;
 
-      if (
+      if (language === "es" && errorCode === "PASSWORD_SIGN_IN_OFF" && sso) {
+        setBannerMessage(t(
+          "Password sign-in is turned off here. Continue with {provider} instead.",
+          { provider: sso.name },
+        ));
+      } else if (
         errorCode === "SIGN_IN_LOCKED" ||
         errorCode === "PASSWORD_SIGN_IN_OFF"
       ) {
@@ -318,7 +327,7 @@ function LiveLoginShell({
         ...currentForgotPassword,
         bannerMessage: null,
         errors: {
-          email: "Enter a valid email address",
+          email: t("Enter a valid email address"),
         },
         successMessage: null,
         values: trimmedValues,
@@ -412,15 +421,15 @@ function LiveLoginShell({
       <section className="panel w-full max-w-[460px] p-8 sm:p-10">
         <div className="space-y-7">
           <div className="space-y-2">
-            <p className="section-eyebrow">Log in</p>
+            <p className="section-eyebrow">{t("Log in")}</p>
             <h1 className="text-[clamp(1.875rem,4.5vw,2.375rem)] font-extrabold leading-[1.08] tracking-[-0.035em] text-(--fg)">
-              Welcome back
+              {t("Welcome back")}
             </h1>
           </div>
 
           {bannerMessage ? (
             <p className="notice notice-danger" role="alert">
-              {bannerMessage}
+              {signingErrorMessage(language, bannerMessage)}
             </p>
           ) : null}
 
@@ -434,7 +443,7 @@ function LiveLoginShell({
 
           {sso && showPasswordForm ? (
             <p className="text-center text-xs font-semibold uppercase tracking-[0.12em] text-(--secondary)">
-              or
+              {t("or")}
             </p>
           ) : null}
 
@@ -444,8 +453,8 @@ function LiveLoginShell({
                 <FieldShell
                   autoComplete="email"
                   disabled={formLocked}
-                  error={errors.email}
-                  label="Email"
+                  error={errors.email ? signingErrorMessage(language, errors.email) : undefined}
+                  label={t("Email")}
                   name="login-email"
                   onChange={handleChange("email")}
                   placeholder="jane@acmecorp.com"
@@ -456,8 +465,8 @@ function LiveLoginShell({
                 <FieldShell
                   autoComplete="current-password"
                   disabled={formLocked}
-                  error={errors.password}
-                  label="Password"
+                  error={errors.password ? signingErrorMessage(language, errors.password) : undefined}
+                  label={t("Password")}
                   name="login-password"
                   onChange={handleChange("password")}
                   readOnly={formLocked}
@@ -470,7 +479,7 @@ function LiveLoginShell({
                   loading={isSubmitting}
                   type="submit"
                 >
-                  {isSubmitting ? "Logging in..." : "Log in"}
+                  {isSubmitting ? t("Logging in...") : t("Log in")}
                 </ShellButton>
                 {showResendVerification ? (
                   <ShellButton
@@ -482,8 +491,8 @@ function LiveLoginShell({
                     variant="secondary"
                   >
                     {isResendingVerification
-                      ? "Sending..."
-                      : "Resend verification email"}
+                      ? t("Sending...")
+                      : t("Resend verification email")}
                   </ShellButton>
                 ) : null}
               </form>
@@ -494,7 +503,7 @@ function LiveLoginShell({
               onClick={() => setShowPasswordForm(true)}
               type="button"
             >
-              Sign in with a password instead
+              {t("Sign in with a password instead")}
             </button>
           ) : null}
 
@@ -505,17 +514,17 @@ function LiveLoginShell({
                 onClick={openForgotPasswordModal}
                 type="button"
               >
-                Forgot your password?
+                {t("Forgot your password?")}
               </button>
             ) : null}
             {signupAvailable ? (
               <p>
-                Don&apos;t have an account?{" "}
+                {t("Don't have an account?")}{" "}
                 <Link
                   className="font-bold text-(--accent-ink) underline-offset-4 hover:underline"
                   href="/signup"
                 >
-                  Sign up
+                  {t("Sign up")}
                 </Link>
               </p>
             ) : null}
@@ -561,6 +570,8 @@ function ForgotPasswordDialog({
   onSubmit,
   successMessage,
 }: ForgotPasswordDialogProps) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   return (
     <Dialog
       open={isOpen}
@@ -573,22 +584,21 @@ function ForgotPasswordDialog({
       <DialogContent className="max-w-[560px] sm:p-8" showCloseButton={false}>
         <div className="space-y-6">
           <DialogHeader className="space-y-3">
-            <DialogTitle>Reset your password</DialogTitle>
+            <DialogTitle>{t("Reset your password")}</DialogTitle>
             <DialogDescription className="max-w-[40ch]">
-              Enter the email address associated with your account and
-              we&apos;ll send you a reset link.
+              {t("Enter the email address associated with your account and we'll send you a reset link.")}
             </DialogDescription>
           </DialogHeader>
 
           {bannerMessage ? (
             <p className="notice notice-danger" role="alert">
-              {bannerMessage}
+              {signingErrorMessage(language, bannerMessage)}
             </p>
           ) : null}
 
           {successMessage ? (
             <p className="notice notice-success" role="status">
-              {successMessage}
+              {signingErrorMessage(language, successMessage)}
             </p>
           ) : null}
 
@@ -596,8 +606,8 @@ function ForgotPasswordDialog({
             <FieldShell
               autoComplete="email"
               disabled={isSubmitting}
-              error={emailError}
-              label="Email"
+              error={emailError ? signingErrorMessage(language, emailError) : undefined}
+              label={t("Email")}
               name="forgot-password-email"
               onChange={onEmailChange}
               placeholder="jane@acmecorp.com"
@@ -613,14 +623,14 @@ function ForgotPasswordDialog({
                 type="button"
                 variant="secondary"
               >
-                Cancel
+                {t("Cancel")}
               </ShellButton>
               <ShellButton
                 disabled={isSubmitting}
                 loading={isSubmitting}
                 type="submit"
               >
-                {isSubmitting ? "Sending..." : "Send reset link"}
+                {isSubmitting ? t("Sending...") : t("Send reset link")}
               </ShellButton>
             </div>
           </form>
@@ -631,6 +641,8 @@ function ForgotPasswordDialog({
 }
 
 function ResetPasswordCard({ resetToken }: { resetToken: string }) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -674,7 +686,7 @@ function ResetPasswordCard({ resetToken }: { resetToken: string }) {
 
       setError(
         normalizedErrorMessage.includes("invalid token")
-          ? "This reset link is invalid or has expired."
+          ? t("This reset link is invalid or has expired.")
           : (describePasswordRefusal(result.error) ??
               "Something went wrong. Please try again."),
       );
@@ -694,21 +706,21 @@ function ResetPasswordCard({ resetToken }: { resetToken: string }) {
     <section className="panel w-full max-w-[440px] p-8 sm:p-10">
       <div className="space-y-8">
         <div className="space-y-2">
-          <p className="section-eyebrow">Reset password</p>
+          <p className="section-eyebrow">{t("Reset password")}</p>
           <h1 className="text-[clamp(1.875rem,4.5vw,2.375rem)] font-extrabold leading-[1.08] tracking-[-0.035em] text-(--fg)">
-            Create a new password
+            {t("Create a new password")}
           </h1>
         </div>
 
         {error ? (
           <p className="notice notice-danger" role="alert">
-            {error}
+            {signingErrorMessage(language, error)}
           </p>
         ) : null}
 
         {successMessage ? (
           <p className="notice notice-success" role="status">
-            {successMessage}
+            {signingErrorMessage(language, successMessage)}
           </p>
         ) : null}
 
@@ -717,8 +729,8 @@ function ResetPasswordCard({ resetToken }: { resetToken: string }) {
             autoComplete="new-password"
             disabled={formLocked}
             error={error ?? undefined}
-            helper="Must be at least 15 characters"
-            label="New password"
+            helper={t("Must be at least 15 characters")}
+            label={t("New password")}
             name="reset-password"
             onChange={(event) => {
               setPassword(event.target.value);
@@ -735,7 +747,7 @@ function ResetPasswordCard({ resetToken }: { resetToken: string }) {
             loading={isSubmitting}
             type="submit"
           >
-            {isSubmitting ? "Updating password..." : "Update password"}
+            {isSubmitting ? t("Updating password...") : t("Update password")}
           </ShellButton>
         </form>
       </div>
@@ -750,6 +762,8 @@ type SecondStepCardProps = {
 };
 
 function SecondStepCard({ onRestart, onSignedIn }: SecondStepCardProps) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const [code, setCode] = useState("");
   const [useBackupCode, setUseBackupCode] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -833,20 +847,20 @@ function SecondStepCard({ onRestart, onSignedIn }: SecondStepCardProps) {
     <section className="panel w-full max-w-[460px] p-8 sm:p-10">
       <div className="space-y-7">
         <div className="space-y-2">
-          <p className="section-eyebrow">Two-step sign-in</p>
+          <p className="section-eyebrow">{t("Two-step sign-in")}</p>
           <h1 className="text-[clamp(1.875rem,4.5vw,2.375rem)] font-extrabold leading-[1.08] tracking-[-0.035em] text-(--fg)">
-            {useBackupCode ? "Enter a backup code" : "Enter your code"}
+            {useBackupCode ? t("Enter a backup code") : t("Enter your code")}
           </h1>
           <p className="text-sm leading-6 text-(--secondary)">
             {useBackupCode
-              ? "Each backup code works once."
-              : "Open your authenticator app and enter the 6-digit code it shows."}
+              ? t("Each backup code works once.")
+              : t("Open your authenticator app and enter the 6-digit code it shows.")}
           </p>
         </div>
 
         {error ? (
           <p className="notice notice-danger" role="alert">
-            {error}
+            {signingErrorMessage(language, error)}
           </p>
         ) : null}
 
@@ -854,7 +868,7 @@ function SecondStepCard({ onRestart, onSignedIn }: SecondStepCardProps) {
           <FieldShell
             autoComplete="one-time-code"
             disabled={isSubmitting}
-            label={useBackupCode ? "Backup code" : "6-digit code"}
+            label={useBackupCode ? t("Backup code") : t("6-digit code")}
             name="second-step-code"
             onChange={(event) => {
               setCode(event.target.value);
@@ -869,7 +883,7 @@ function SecondStepCard({ onRestart, onSignedIn }: SecondStepCardProps) {
             loading={isSubmitting}
             type="submit"
           >
-            {isSubmitting ? "Checking..." : "Continue"}
+            {isSubmitting ? t("Checking...") : t("Continue")}
           </ShellButton>
         </form>
 
@@ -884,8 +898,8 @@ function SecondStepCard({ onRestart, onSignedIn }: SecondStepCardProps) {
             type="button"
           >
             {useBackupCode
-              ? "Use a code from your app instead"
-              : "Lost your phone? Use a backup code"}
+              ? t("Use a code from your app instead")
+              : t("Lost your phone? Use a backup code")}
           </button>
         </div>
       </div>

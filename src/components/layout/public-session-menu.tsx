@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { useSigningMessages } from "@/components/signing/signing-language-provider";
 import { CircleUserRound, LayoutDashboard, LogOut } from "lucide-react";
 
 import {
@@ -29,6 +30,7 @@ export function PublicSessionMenu({
   children = null,
   contentClassName,
 }: PublicSessionMenuProps) {
+  const t = useSigningMessages();
   const { data: session } = authClient.useSession();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -59,7 +61,7 @@ export function PublicSessionMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          aria-label="Open account menu"
+          aria-label={t("Open account menu")}
           className={cn(
             "inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-[#ffd9c2] text-[0.8125rem] font-bold text-[#7a3412] transition hover:ring-4 hover:ring-[rgba(28,29,43,0.06)]",
             buttonClassName,
@@ -85,7 +87,7 @@ export function PublicSessionMenu({
         <DropdownMenuItem asChild>
           <Link href="/dashboard" prefetch>
             <LayoutDashboard className="size-4" />
-            Dashboard
+            {t("Dashboard")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -97,7 +99,7 @@ export function PublicSessionMenu({
           variant="destructive"
         >
           <LogOut className="size-4" />
-          {isSigningOut ? "Signing out..." : "Log out"}
+          {isSigningOut ? t("Signing out...") : t("Log out")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
