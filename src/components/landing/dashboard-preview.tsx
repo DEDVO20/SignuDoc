@@ -7,6 +7,8 @@ import { Brand } from "@/components/layout/brand";
 import { primaryNavItems } from "@/components/layout/nav-items";
 import { cn } from "@/lib/cn";
 import type { DashboardEnvelopeListItem } from "@/lib/envelopes";
+import { getSignerLanguage } from "@/lib/signer-language";
+import { signingMessage } from "@/lib/signing-messages";
 
 const previewUser = {
   initials: "AR",
@@ -63,6 +65,15 @@ const previewEnvelopes: readonly DashboardEnvelopeListItem[] = [
 ] as const;
 
 export function LandingDashboardPreview() {
+  const t = signingMessage.bind(null, getSignerLanguage());
+  const localizedEnvelopes: readonly DashboardEnvelopeListItem[] =
+    previewEnvelopes.map((item) => ({
+      ...item,
+      contextLine: t(item.contextLine as Parameters<typeof t>[0]),
+      statusLabel: t(item.statusLabel as Parameters<typeof t>[0]),
+      title: t(item.title as Parameters<typeof t>[0]),
+    }));
+
   return (
     <div
       aria-hidden="true"
@@ -83,7 +94,7 @@ export function LandingDashboardPreview() {
                   )}
                   key={item.href}
                 >
-                  {item.label}
+                  {t(item.label as Parameters<typeof t>[0])}
                 </span>
               ))}
             </div>
@@ -96,8 +107,8 @@ export function LandingDashboardPreview() {
         <div className="space-y-5">
           <DashboardDocumentsHeader interactive={false} />
           <DashboardDocumentsPanel
-            envelopes={previewEnvelopes}
-            filteredEnvelopes={previewEnvelopes}
+            envelopes={localizedEnvelopes}
+            filteredEnvelopes={localizedEnvelopes}
             interactive={false}
             searchValue=""
             selectedFilter={previewFilter}

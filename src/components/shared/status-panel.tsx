@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { useSigningMessages } from "@/components/signing/signing-language-provider";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -30,15 +33,17 @@ export function StatusPanel({
   title,
   tone = "neutral",
 }: StatusPanelProps) {
+  const t = useSigningMessages();
+
   return (
     <section className="panel space-y-4 p-6 sm:p-8">
       <span className={`pill ${badgeStyles[tone]}`}>
         {eyebrow ??
           (tone === "error"
-            ? "Error"
+            ? t("Error")
             : tone === "loading"
-              ? "Loading"
-              : "Ready")}
+              ? t("Loading")
+              : t("Ready"))}
       </span>
       <div className="space-y-2">
         <h2 className="text-xl font-extrabold tracking-[-0.02em] text-(--fg)">

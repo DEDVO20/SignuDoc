@@ -6,6 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
+import { useSigningMessages } from "@/components/signing/signing-language-provider";
 import { FittedFieldText } from "@/components/ui/fitted-field-text";
 import { releaseStaleFocusForCanvas } from "@/lib/prepare-shortcuts";
 import { type FieldResizeHandle } from "@/lib/utils/pdf-coords";
@@ -85,6 +86,7 @@ export function InteractivePlacedField({
   onSelect,
   signer,
 }: InteractivePlacedFieldProps) {
+  const t = useSigningMessages();
   const gestureRef = useRef<PointerGesture | null>(null);
   const percentMultiplier = 100 / coordinateScale;
   const isRadio = field.type === "radio";
@@ -247,7 +249,10 @@ export function InteractivePlacedField({
       {isSelected
         ? resizeHandles.map((handle) => (
             <button
-              aria-label={`Resize ${label} field from ${handle.corner}`}
+              aria-label={t("Resize {label} field from {corner}", {
+                corner: handle.corner,
+                label,
+              })}
               className={`absolute ${handle.positionClassName} ${handle.cursorClassName} z-1 size-4 rounded-full bg-white shadow-[0_4px_10px_rgba(28,29,43,0.18)]`}
               key={handle.corner}
               onPointerCancel={endGesture}

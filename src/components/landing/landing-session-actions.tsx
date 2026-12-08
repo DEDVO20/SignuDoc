@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { useSigningMessages } from "@/components/signing/signing-language-provider";
 import { buttonVariants } from "@/components/ui/button";
 import { authClient } from "@/lib/auth/client";
 import { cn } from "@/lib/cn";
@@ -16,6 +17,7 @@ export function LandingSessionPrimaryAction({
   className,
   tone = "default",
 }: LandingSessionActionProps) {
+  const t = useSigningMessages();
   const { data: session } = authClient.useSession();
   const authenticated = !!session;
 
@@ -33,7 +35,7 @@ export function LandingSessionPrimaryAction({
       href={authenticated ? "/dashboard" : "/signup"}
       prefetch
     >
-      {authenticated ? "Go to dashboard" : "Start free"}
+      {authenticated ? t("Go to dashboard") : t("Start free")}
     </Link>
   );
 }
@@ -42,6 +44,7 @@ export function LandingSessionLoginAction({
   className,
   tone = "default",
 }: LandingSessionActionProps) {
+  const t = useSigningMessages();
   const { data: session } = authClient.useSession();
 
   if (session) {
@@ -59,7 +62,7 @@ export function LandingSessionLoginAction({
       href="/login"
       prefetch
     >
-      Log in
+      {t("Log in")}
     </Link>
   );
 }

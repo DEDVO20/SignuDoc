@@ -19,6 +19,8 @@ import {
 } from "@/components/landing/landing-session-actions";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { getSignerLanguage } from "@/lib/signer-language";
+import { signingMessage, type SigningTranslator } from "@/lib/signing-messages";
 
 type WorkflowStep = {
   body: string;
@@ -132,6 +134,8 @@ const sectionLeadClassName =
   "mx-auto mt-4 max-w-xl text-[1.0625rem] leading-relaxed text-(--secondary)";
 
 export function LandingShell() {
+  const t = signingMessage.bind(null, getSignerLanguage());
+
   return (
     <div className="flex min-h-screen flex-col text-(--fg)">
       <header className="sticky top-0 z-30 bg-[rgba(243,244,248,0.86)] backdrop-blur-md">
@@ -140,7 +144,7 @@ export function LandingShell() {
 
           <PublicSessionMenu>
             <nav
-              aria-label="Public navigation"
+              aria-label={t("Public navigation")}
               className="flex items-center gap-1 sm:gap-2"
             >
               <Link
@@ -151,14 +155,14 @@ export function LandingShell() {
                 href="/login"
                 prefetch
               >
-                Log in
+                {t("Log in")}
               </Link>
               <Link
                 className={buttonVariants({ size: "sm" })}
                 href="/signup"
                 prefetch
               >
-                Start free
+                {t("Start free")}
               </Link>
             </nav>
           </PublicSessionMenu>
@@ -171,15 +175,17 @@ export function LandingShell() {
             className="mx-auto max-w-[52rem] text-center"
             data-animate="enter"
           >
-            <SectionMarker>Free e-signature software</SectionMarker>
+            <SectionMarker>{t("Free e-signature software")}</SectionMarker>
 
             <h1 className="mx-auto max-w-[18ch] text-[clamp(2.375rem,6vw,4.25rem)] font-extrabold leading-[1.04] tracking-[-0.045em] text-(--fg)">
-              Sign PDFs Online for Free.{" "}
-              <span className="text-(--accent)">No catch.</span>
+              {t("Sign PDFs Online for Free.")}{" "}
+              <span className="text-(--accent)">{t("No catch.")}</span>
             </h1>
 
             <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-(--secondary) sm:text-[1.1875rem]">
-              Upload a PDF, drop in signature fields, and send. That&apos;s it.
+              {t(
+                "Upload a PDF, drop in signature fields, and send. That's it.",
+              )}
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -188,7 +194,7 @@ export function LandingShell() {
                 className={buttonVariants({ size: "lg", variant: "outline" })}
                 href="#workflow"
               >
-                See how it works
+                {t("See how it works")}
               </Link>
             </div>
           </div>
@@ -205,13 +211,14 @@ export function LandingShell() {
         <section className="scroll-mt-20 py-14 lg:py-20" id="workflow">
           <div className="page-width">
             <div className="mx-auto max-w-[40rem] text-center">
-              <SectionMarker>How it works</SectionMarker>
+              <SectionMarker>{t("How it works")}</SectionMarker>
               <h2 className={sectionHeadingClassName}>
-                Four steps. One signed document.
+                {t("Four steps. One signed document.")}
               </h2>
               <p className={sectionLeadClassName}>
-                Upload a PDF, set the signing order, place fields, and hit send.
-                Your signers don&apos;t even need an account.
+                {t(
+                  "Upload a PDF, set the signing order, place fields, and hit send. Your signers don't even need an account.",
+                )}
               </p>
             </div>
 
@@ -225,10 +232,10 @@ export function LandingShell() {
                     {index + 1}
                   </span>
                   <h3 className="mt-4 text-lg font-extrabold leading-tight tracking-[-0.02em] text-(--fg)">
-                    {step.title}
+                    {t(step.title as Parameters<typeof t>[0])}
                   </h3>
                   <p className="mt-2 text-[0.9375rem] leading-relaxed text-(--secondary)">
-                    {step.body}
+                    {t(step.body as Parameters<typeof t>[0])}
                   </p>
                 </li>
               ))}
@@ -239,24 +246,24 @@ export function LandingShell() {
         <section className="py-14 lg:py-20">
           <div className="page-width">
             <div className="mx-auto max-w-[40rem] text-center">
-              <SectionMarker>Security</SectionMarker>
+              <SectionMarker>{t("Security")}</SectionMarker>
               <h2 className={sectionHeadingClassName}>
-                Your documents stay safe.
+                {t("Your documents stay safe.")}
               </h2>
               <p className={sectionLeadClassName}>
-                Every PDF is encrypted, every action is logged, and every
-                signing link is cryptographically secured. The code is open
-                source so you can verify it yourself.
+                {t(
+                  "Every PDF is encrypted, every action is logged, and every signing link is cryptographically secured. The code is open source so you can verify it yourself.",
+                )}
               </p>
             </div>
 
             <div className="mx-auto mt-10 grid max-w-[60rem] gap-4 sm:grid-cols-2">
               {securityPillars.map((pillar) => (
                 <SecurityPillarCard
-                  body={pillar.body}
+                  body={t(pillar.body as Parameters<typeof t>[0])}
                   icon={pillar.icon}
                   key={pillar.title}
-                  title={pillar.title}
+                  title={t(pillar.title as Parameters<typeof t>[0])}
                 />
               ))}
             </div>
@@ -266,24 +273,25 @@ export function LandingShell() {
         <section className="py-14 lg:py-20">
           <div className="page-width">
             <div className="mx-auto max-w-[40rem] text-center">
-              <SectionMarker>Pricing</SectionMarker>
+              <SectionMarker>{t("Pricing")}</SectionMarker>
               <h2 className={sectionHeadingClassName}>
-                Free beats $120 a year.
+                {t("Free beats $120 a year.")}
               </h2>
               <p className={sectionLeadClassName}>
-                Everything below is included. Forever. For $0. See how that
-                stacks up against a typical per-seat e-signature plan.
+                {t(
+                  "Everything below is included. Forever. For $0. See how that stacks up against a typical per-seat e-signature plan.",
+                )}
               </p>
             </div>
 
             <div className="mx-auto mt-10 max-w-[60rem]">
-              <ComparisonTable />
+              <ComparisonTable t={t} />
             </div>
 
             <div className="mt-8 flex flex-col items-center gap-3 text-center">
               <LandingSessionPrimaryAction />
               <p className="text-sm text-(--tertiary)">
-                Your signers never need to create an account.
+                {t("Your signers never need to create an account.")}
               </p>
             </div>
           </div>
@@ -293,8 +301,10 @@ export function LandingShell() {
           <div className="page-width">
             <div className="mx-auto max-w-[48rem]">
               <div className="text-center">
-                <SectionMarker>FAQ</SectionMarker>
-                <h2 className={sectionHeadingClassName}>Quick answers.</h2>
+                <SectionMarker>{t("FAQ")}</SectionMarker>
+                <h2 className={sectionHeadingClassName}>
+                  {t("Quick answers.")}
+                </h2>
               </div>
               <div className="mt-8 space-y-3">
                 {faqItems.map((item) => (
@@ -303,10 +313,10 @@ export function LandingShell() {
                     key={item.question}
                   >
                     <h3 className="text-lg font-extrabold leading-snug tracking-[-0.02em] text-(--fg)">
-                      {item.question}
+                      {t(item.question as Parameters<typeof t>[0])}
                     </h3>
                     <p className="mt-2 text-[0.9375rem] leading-relaxed text-(--secondary)">
-                      {item.answer}
+                      {t(item.answer as Parameters<typeof t>[0])}
                     </p>
                   </article>
                 ))}
@@ -318,12 +328,14 @@ export function LandingShell() {
         <section className="page-width pb-10 pt-6 lg:pb-14">
           <div className="rounded-[2rem] bg-(--accent) px-6 py-14 text-center sm:px-10 lg:py-20">
             <div className="mx-auto max-w-[44rem]">
-              <p className="text-sm font-semibold text-white/80">Start free</p>
+              <p className="text-sm font-semibold text-white/80">
+                {t("Start free")}
+              </p>
               <h2 className="mt-3 text-[clamp(2rem,4.5vw,3.25rem)] font-extrabold leading-[1.06] tracking-[-0.04em] text-white">
-                Send your next agreement. On us.
+                {t("Send your next agreement. On us.")}
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-[1.0625rem] leading-relaxed text-white/85">
-                No credit card. No per-envelope fees. Just upload and send.
+                {t("No credit card. No per-envelope fees. Just upload and send.")}
               </p>
 
               <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -332,8 +344,9 @@ export function LandingShell() {
               </div>
 
               <p className="mt-7 text-sm text-white/75">
-                Free • no signer account required • up to 25 signers per
-                document
+                {t(
+                  "Free • no signer account required • up to 25 signers per document",
+                )}
               </p>
             </div>
           </div>
@@ -376,7 +389,7 @@ function SecurityPillarCard({ body, icon: Icon, title }: SecurityPillar) {
   );
 }
 
-function ComparisonTable() {
+function ComparisonTable({ t }: { t: SigningTranslator }) {
   return (
     <div className="panel overflow-hidden">
       {/* Desktop table */}
@@ -385,7 +398,7 @@ function ComparisonTable() {
           <thead>
             <tr>
               <th className="w-[36%] px-5 py-4 text-[0.8125rem] font-semibold text-(--tertiary)">
-                Feature
+                {t("Feature")}
               </th>
               <th className="w-[32%] rounded-t-2xl bg-(--accent-softer) px-5 py-4 text-center">
                 <span className="inline-flex items-center gap-2 text-[1.0625rem] font-extrabold tracking-[-0.02em] text-(--fg)">
@@ -395,7 +408,7 @@ function ComparisonTable() {
               </th>
               <th className="w-[32%] px-5 py-4 text-center">
                 <span className="text-[1.0625rem] font-bold tracking-[-0.02em] text-(--tertiary)">
-                  Per-seat plans
+                  {t("Per-seat plans")}
                 </span>
               </th>
             </tr>
@@ -404,7 +417,7 @@ function ComparisonTable() {
             {comparisonRows.map((row, index) => (
               <tr key={row.feature}>
                 <td className="border-t border-(--border) px-5 py-4 text-[0.9375rem] font-semibold text-(--fg)">
-                  {row.feature}
+                  {t(row.feature as Parameters<typeof t>[0])}
                 </td>
                 <td
                   className={cn(
@@ -412,10 +425,10 @@ function ComparisonTable() {
                     index === comparisonRows.length - 1 && "rounded-b-2xl",
                   )}
                 >
-                  <ComparisonValue advantage value={row.signudoc} />
+                  <ComparisonValue advantage t={t} value={row.signudoc} />
                 </td>
                 <td className="border-t border-(--border) px-5 py-4 text-center text-(--secondary)">
-                  <ComparisonValue value={row.perSeat} />
+                  <ComparisonValue t={t} value={row.perSeat} />
                 </td>
               </tr>
             ))}
@@ -428,14 +441,19 @@ function ComparisonTable() {
         {comparisonRows.map((row) => (
           <div className="well overflow-hidden" key={row.feature}>
             <p className="px-4 pb-2 pt-3.5 text-[0.8125rem] font-semibold text-(--tertiary)">
-              {row.feature}
+              {t(row.feature as Parameters<typeof t>[0])}
             </p>
             <ComparisonMobileRow
               advantage
               label="SignuDoc"
+              t={t}
               value={row.signudoc}
             />
-            <ComparisonMobileRow label="Per-seat plans" value={row.perSeat} />
+            <ComparisonMobileRow
+              label={t("Per-seat plans")}
+              t={t}
+              value={row.perSeat}
+            />
           </div>
         ))}
       </div>
@@ -446,10 +464,12 @@ function ComparisonTable() {
 function ComparisonMobileRow({
   advantage = false,
   label,
+  t,
   value,
 }: {
   advantage?: boolean;
   label: string;
+  t: SigningTranslator;
   value: string | boolean;
 }) {
   return (
@@ -468,7 +488,7 @@ function ComparisonMobileRow({
         {label}
       </span>
       <span className="max-w-[58%] text-right">
-        <ComparisonValue advantage={advantage} value={value} />
+        <ComparisonValue advantage={advantage} t={t} value={value} />
       </span>
     </div>
   );
@@ -476,21 +496,23 @@ function ComparisonMobileRow({
 
 function ComparisonValue({
   advantage = false,
+  t,
   value,
 }: {
   advantage?: boolean;
+  t: SigningTranslator;
   value: string | boolean;
 }) {
   if (typeof value === "boolean") {
     return value ? (
       <span className="inline-flex size-7 items-center justify-center rounded-full bg-(--success-soft) text-(--success)">
         <CheckIcon aria-hidden="true" className="size-4" strokeWidth={3} />
-        <span className="sr-only">Included</span>
+        <span className="sr-only">{t("Included")}</span>
       </span>
     ) : (
       <span className="inline-flex size-7 items-center justify-center rounded-full bg-(--danger-soft) text-(--danger)">
         <XIcon aria-hidden="true" className="size-4" strokeWidth={3} />
-        <span className="sr-only">Not included</span>
+        <span className="sr-only">{t("Not included")}</span>
       </span>
     );
   }
@@ -502,7 +524,7 @@ function ComparisonValue({
         advantage && "font-extrabold text-(--accent-ink)",
       )}
     >
-      {value}
+      {t(value as Parameters<typeof t>[0])}
     </span>
   );
 }

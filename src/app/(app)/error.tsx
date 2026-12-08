@@ -1,5 +1,6 @@
 "use client";
 
+import { useSigningMessages } from "@/components/signing/signing-language-provider";
 import { StatusPanel } from "@/components/shared/status-panel";
 
 export default function AppError({
@@ -8,19 +9,23 @@ export default function AppError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useSigningMessages();
+
   return (
     <StatusPanel
-      description="Something went wrong while loading this page. Please try again."
+      description={t(
+        "Something went wrong while loading this page. Please try again.",
+      )}
       footer={
         <button
           className="btn-quiet min-h-11 px-5"
           onClick={reset}
           type="button"
         >
-          Try again
+          {t("Try again")}
         </button>
       }
-      title="We couldn't load this page."
+      title={t("We couldn't load this page.")}
       tone="error"
     />
   );

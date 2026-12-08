@@ -2,10 +2,15 @@
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
 
+import {
+  useSigningLanguage,
+  useSigningMessages,
+} from "@/components/signing/signing-language-provider";
 import { FieldShell, ShellButton } from "@/components/shared/form-shell";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { contactFormSchema } from "@/lib/schemas/contact";
+import { signingErrorMessage } from "@/lib/signing-messages";
 
 type ContactFormValues = {
   company: string;
@@ -39,6 +44,8 @@ function readApiErrorMessage(payload: ContactApiPayload): string {
 }
 
 export function ContactForm() {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const [values, setValues] = useState<ContactFormValues>(defaultValues);
   const [errors, setErrors] = useState<ContactFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -89,18 +96,18 @@ export function ContactForm() {
         const field = issue.path[0];
 
         if (field === "name") {
-          nextErrors.name = "Enter your name";
+          nextErrors.name = t("Enter your name");
         }
 
         if (field === "email") {
-          nextErrors.email = "Enter a valid email address";
+          nextErrors.email = t("Enter a valid email address");
         }
 
         if (field === "message") {
           nextErrors.message =
             issue.code === "too_big"
-              ? "Message must be 5000 characters or fewer"
-              : "Enter a message";
+              ? t("Message must be 5000 characters or fewer")
+              : t("Enter a message");
         }
       }
 
@@ -151,10 +158,13 @@ export function ContactForm() {
       setValues(defaultValues);
       setErrors({});
       setSuccessMessage(
-        `Your message was sent. We’ll follow up at ${validationResult.data.email} if we need more detail.`,
+        t(
+          "Your message was sent. We’ll follow up at {email} if we need more detail.",
+          { email: validationResult.data.email },
+        ),
       );
     } catch {
-      setSubmitError("Something went wrong. Please try again.");
+      setSubmitError(t("Something went wrong. Please try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -183,26 +193,34 @@ export function ContactForm() {
         ) : null}
 
         {submitError ? (
-          <div className="notice notice-danger">{submitError}</div>
+          <div className="notice notice-danger">
+            {signingErrorMessage(language, submitError)}
+          </div>
         ) : null}
 
         <div className="grid gap-5 sm:grid-cols-2">
           <FieldShell
             autoComplete="name"
             disabled={isSubmitting}
-            error={errors.name}
-            label="Name"
+            error={
+              errors.name ? signingErrorMessage(language, errors.name) : undefined
+            }
+            label={t("Name")}
             name="contact-name"
             onChange={handleChange("name")}
-            placeholder="Your name"
+            placeholder={t("Your name")}
             readOnly={false}
             value={values.name}
           />
           <FieldShell
             autoComplete="email"
             disabled={isSubmitting}
-            error={errors.email}
-            label="Email"
+            error={
+              errors.email
+                ? signingErrorMessage(language, errors.email)
+                : undefined
+            }
+            label={t("Email")}
             name="contact-email"
             onChange={handleChange("email")}
             placeholder="you@example.com"
@@ -217,7 +235,7 @@ export function ContactForm() {
             className="text-[0.8125rem] font-semibold text-(--secondary)"
             htmlFor="contact-message"
           >
-            Message
+            {t("Message")}
           </FieldLabel>
           <Textarea
             aria-describedby="contact-message-description"
@@ -227,7 +245,9 @@ export function ContactForm() {
             id="contact-message"
             name="contact-message"
             onChange={handleChange("message")}
-            placeholder="Tell us what you need, and include any account email, sender name, document title, or link that helps us identify the request."
+            placeholder={t(
+              "Tell us what you need, and include any account email, sender name, document title, or link that helps us identify the request.",
+            )}
             value={values.message}
           />
           {errors.message ? (
@@ -235,14 +255,14 @@ export function ContactForm() {
               className="text-xs font-semibold text-(--danger)"
               id="contact-message-description"
             >
-              {errors.message}
+              {signingErrorMessage(language, errors.message)}
             </FieldError>
           ) : null}
         </Field>
 
         <div className="flex pt-1 sm:justify-end">
           <ShellButton loading={isSubmitting} type="submit">
-            {isSubmitting ? "Sending..." : "Send message"}
+            {isSubmitting ? t("Sending...") : t("Send message")}
           </ShellButton>
         </div>
       </form>

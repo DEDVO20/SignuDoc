@@ -1,5 +1,6 @@
 "use client";
 
+import { useSigningMessages } from "@/components/signing/signing-language-provider";
 import { ShellButton } from "@/components/shared/form-shell";
 import { resolveShellState } from "@/components/shared/shell-state";
 
@@ -20,10 +21,11 @@ export function resolveNotFoundShellState(
 export function NotFoundShell({
   initialState = "default",
 }: NotFoundShellProps) {
+  const t = useSigningMessages();
   const resolvedInitialState = resolveNotFoundShellState(initialState);
   const authenticated = resolvedInitialState === "authenticated";
   const ctaHref = authenticated ? "/dashboard" : "/";
-  const ctaLabel = authenticated ? "Go to Dashboard" : "Go to Home";
+  const ctaLabel = authenticated ? t("Go to Dashboard") : t("Go to Home");
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
@@ -35,10 +37,12 @@ export function NotFoundShell({
           404
         </p>
         <h1 className="mt-4 text-[clamp(1.875rem,5vw,2.5rem)] font-extrabold leading-[1.08] tracking-[-0.035em] text-(--fg)">
-          Page not found
+          {t("Page not found")}
         </h1>
         <p className="mx-auto mt-3 max-w-md text-base leading-7 text-(--secondary)">
-          The page you&apos;re looking for doesn&apos;t exist or has been moved.
+          {t(
+            "The page you're looking for doesn't exist or has been moved.",
+          )}
         </p>
 
         <div className="mt-8 flex justify-center">
