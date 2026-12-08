@@ -42,6 +42,17 @@ release says when it does.
   so the page could only say "Something went wrong". It is now answered with
   200, and the outcome is in the response as before.
 
+### Added
+
+- Signers can upload a photo or scan of their signature. The page turns the
+  paper transparent, crops to the ink, and applies it like a drawn signature.
+- A signed-in account can keep one signature. It is set in Settings,
+  Signature, or by ticking "Remember this signature for next time" (off by
+  default) while signing a document sent to the account's confirmed address.
+  It is offered again only on signing pages opened while signed in to that
+  account, never from a signing link alone and never on an embedded page,
+  and it is deleted with the account. Adds the `saved_signatures` table.
+
 ## [0.9.8] - 2026-12-06
 
 A sender who is also a signer can sign straight after sending, an
