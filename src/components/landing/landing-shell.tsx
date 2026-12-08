@@ -17,9 +17,10 @@ import {
   LandingSessionLoginAction,
   LandingSessionPrimaryAction,
 } from "@/components/landing/landing-session-actions";
+import { SigningLanguageProvider } from "@/components/signing/signing-language-provider";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { getSignerLanguage } from "@/lib/signer-language";
+import { getRequestLanguage } from "@/lib/request-language";
 import { signingMessage, type SigningTranslator } from "@/lib/signing-messages";
 
 type WorkflowStep = {
@@ -133,10 +134,12 @@ const sectionHeadingClassName =
 const sectionLeadClassName =
   "mx-auto mt-4 max-w-xl text-[1.0625rem] leading-relaxed text-(--secondary)";
 
-export function LandingShell() {
-  const t = signingMessage.bind(null, getSignerLanguage());
+export async function LandingShell() {
+  const language = await getRequestLanguage();
+  const t = signingMessage.bind(null, language);
 
   return (
+    <SigningLanguageProvider language={language}>
     <div className="flex min-h-screen flex-col text-(--fg)">
       <header className="sticky top-0 z-30 bg-[rgba(243,244,248,0.86)] backdrop-blur-md">
         <div className="page-width flex items-center justify-between gap-3 py-3 sm:py-4">
@@ -355,6 +358,7 @@ export function LandingShell() {
 
       <PublicLegalFooter />
     </div>
+    </SigningLanguageProvider>
   );
 }
 

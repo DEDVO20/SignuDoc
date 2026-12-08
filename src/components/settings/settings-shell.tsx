@@ -27,6 +27,10 @@ import {
 } from "@/lib/password-messages";
 import { updatePasswordSchema } from "@/lib/schemas/auth";
 import {
+  LANGUAGE_COOKIE_NAME,
+  type SignerLanguage,
+} from "@/lib/signer-language";
+import {
   signingErrorMessage,
   type SigningTranslator,
 } from "@/lib/signing-messages";
@@ -652,6 +656,8 @@ export function SettingsShell({
             </form>
           </div>
 
+          <LanguagePanel currentLanguage={language} t={t} />
+
           <div className="panel p-6 sm:p-8">
             <div className="space-y-5">
               <SectionHeading title={t("Password")} />
@@ -761,6 +767,52 @@ function SectionHeading({ title }: Readonly<{ title: string }>) {
     <h2 className="text-xl font-extrabold tracking-[-0.02em] text-(--fg)">
       {title}
     </h2>
+  );
+}
+
+function LanguagePanel({
+  currentLanguage,
+  t,
+}: Readonly<{
+  currentLanguage: SignerLanguage;
+  t: SigningTranslator;
+}>) {
+  function selectLanguage(nextLanguage: SignerLanguage) {
+    if (nextLanguage === currentLanguage) {
+      return;
+    }
+
+    document.cookie = `${LANGUAGE_COOKIE_NAME}=${nextLanguage}; path=/; max-age=31536000; samesite=lax`;
+    window.location.reload();
+  }
+
+  return (
+    <div className="panel p-6 sm:p-8" id="language">
+      <div className="space-y-4">
+        <SectionHeading title={t("Language")} />
+        <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
+          {t("Choose the language for this browser.")}
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <ShellButton
+            disabled={currentLanguage === "es"}
+            onClick={() => selectLanguage("es")}
+            type="button"
+            variant={currentLanguage === "es" ? "primary" : "secondary"}
+          >
+            Español
+          </ShellButton>
+          <ShellButton
+            disabled={currentLanguage === "en"}
+            onClick={() => selectLanguage("en")}
+            type="button"
+            variant={currentLanguage === "en" ? "primary" : "secondary"}
+          >
+            English
+          </ShellButton>
+        </div>
+      </div>
+    </div>
   );
 }
 

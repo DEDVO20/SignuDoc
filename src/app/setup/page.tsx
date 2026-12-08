@@ -7,8 +7,10 @@ import {
   SetupShell,
   type SetupShellView,
 } from "@/components/setup/setup-shell";
+import { SigningLanguageProvider } from "@/components/signing/signing-language-provider";
 import { getAuthSession } from "@/lib/auth/server";
 import { buildBranding } from "@/lib/branding";
+import { getRequestLanguage } from "@/lib/request-language";
 import { ServiceConfigurationError } from "@/lib/services/service-config";
 import {
   getSetupState,
@@ -16,6 +18,7 @@ import {
   resolveSettings,
 } from "@/lib/settings";
 import { resolveSetupView } from "@/lib/setup";
+import { signingMessage } from "@/lib/signing-messages";
 import { isHostedMode, resolveAppUrl } from "@/lib/utils/env";
 
 function readSiteHost(): string | null {
@@ -28,10 +31,17 @@ function readSiteHost(): string | null {
   }
 }
 
-export const metadata: Metadata = {
-  description: "Create the administrator account for this site.",
-  title: "Set up",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const language = await getRequestLanguage();
+
+  return {
+    description: signingMessage(
+      language,
+      "Create the administrator account for this site.",
+    ),
+    title: signingMessage(language, "Set up"),
+  };
+}
 
 async function loadView(): Promise<{
   storedSupportAddress: string | null;
@@ -84,19 +94,23 @@ export default async function SetupPage() {
     redirect("/login");
   }
 
+  const language = await getRequestLanguage();
+
   return (
     // There is no organization yet, so the page goes by the product's name.
     <BrandingProvider branding={buildBranding(resolveSettings(null))}>
-      <SetupShell
-        hosted={isHostedMode()}
-        onVercel={process.env.VERCEL === "1"}
-        knownSupportAddress={
-          process.env.SUPPORT_EMAIL?.trim() || storedSupportAddress
-        }
-        resendDomain={process.env.RESEND_EMAIL_DOMAIN?.trim() || null}
-        siteHost={readSiteHost()}
-        view={view}
-      />
+      <SigningLanguageProvider language={language}>
+        <SetupShell
+          hosted={isHostedMode()}
+          onVercel={process.env.VERCEL === "1"}
+          knownSupportAddress={
+            process.env.SUPPORT_EMAIL?.trim() || storedSupportAddress
+          }
+          resendDomain={process.env.RESEND_EMAIL_DOMAIN?.trim() || null}
+          siteHost={readSiteHost()}
+          view={view}
+        />
+      </SigningLanguageProvider>
     </BrandingProvider>
   );
 }

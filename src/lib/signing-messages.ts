@@ -1671,6 +1671,15 @@ const spanish = {
   "Supplier Terms - Atlas": "Términos de Proveedor - Atlas",
   "Declined by: arivera@samplemail.example": "Rechazado por: arivera@samplemail.example",
   "Offer Letter - A. Rivera": "Carta de Oferta - A. Rivera",
+  "Language": "Idioma",
+  "Choose the language for this browser.": "Elija el idioma para este navegador.",
+  "Free e-signature software for small businesses. Upload, send, sign — no enterprise circus required.": "Software gratuito de firma electrónica para pequeñas empresas. Suba, envíe y firme sin complicaciones.",
+  "Create the administrator account for this site.": "Cree la cuenta de administrador para este sitio.",
+  "Set up": "Configuración inicial",
+  "Get in touch with SignuDoc for support, privacy questions, accessibility requests, or legal inquiries.": "Póngase en contacto con SignuDoc para soporte, consultas de privacidad, solicitudes de accesibilidad o asuntos legales.",
+  "Contact | SignuDoc": "Contacto | SignuDoc",
+  "Read how SignuDoc collects, uses, shares, retains, and protects information for its public U.S. e-signature service.": "Lea cómo SignuDoc recopila, usa, comparte, conserva y protege la información en su servicio público de firma electrónica en EE. UU.",
+  "Privacy Policy | SignuDoc": "Política de privacidad | SignuDoc",
 } as const;
 
 type SigningMessage = keyof typeof spanish;

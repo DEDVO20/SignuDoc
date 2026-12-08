@@ -8,7 +8,7 @@ import { getAuthSession } from "@/lib/auth/server";
 import { getInstallMetadata } from "@/lib/install";
 import { getBranding, getSettings } from "@/lib/settings";
 import { needsTwoFactorSetup } from "@/lib/sign-in-security";
-import { getSignerLanguage } from "@/lib/signer-language";
+import { getRequestLanguage } from "@/lib/request-language";
 
 export function generateMetadata(): Promise<Metadata> {
   return getInstallMetadata();
@@ -31,7 +31,7 @@ export default async function CanvasLayout({
 
   return (
     <BrandingProvider branding={await getBranding()}>
-      <SigningLanguageProvider language={getSignerLanguage()}>
+      <SigningLanguageProvider language={await getRequestLanguage()}>
         {children}
       </SigningLanguageProvider>
     </BrandingProvider>

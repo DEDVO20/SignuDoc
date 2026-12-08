@@ -7,7 +7,7 @@ import { Brand } from "@/components/layout/brand";
 import { primaryNavItems } from "@/components/layout/nav-items";
 import { cn } from "@/lib/cn";
 import type { DashboardEnvelopeListItem } from "@/lib/envelopes";
-import { getSignerLanguage } from "@/lib/signer-language";
+import { getRequestLanguage } from "@/lib/request-language";
 import { signingMessage } from "@/lib/signing-messages";
 
 const previewUser = {
@@ -64,8 +64,8 @@ const previewEnvelopes: readonly DashboardEnvelopeListItem[] = [
   },
 ] as const;
 
-export function LandingDashboardPreview() {
-  const t = signingMessage.bind(null, getSignerLanguage());
+export async function LandingDashboardPreview() {
+  const t = signingMessage.bind(null, await getRequestLanguage());
   const localizedEnvelopes: readonly DashboardEnvelopeListItem[] =
     previewEnvelopes.map((item) => ({
       ...item,

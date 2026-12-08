@@ -5,20 +5,26 @@ import { PublicDocumentShell } from "@/components/layout/public-document-shell";
 import { requireHostedMode } from "@/lib/hosted-pages";
 import { buildLegalContactParts } from "@/lib/legal";
 import { findPublicSupportAddress } from "@/lib/public-contact";
-import { getSignerLanguage } from "@/lib/signer-language";
+import { getRequestLanguage } from "@/lib/request-language";
 import { signingMessage } from "@/lib/signing-messages";
 
-export const metadata: Metadata = {
-  description:
-    "Read how SignuDoc collects, uses, shares, retains, and protects information for its public U.S. e-signature service.",
-  title: "Privacy Policy | SignuDoc",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const language = await getRequestLanguage();
+
+  return {
+    description: signingMessage(
+      language,
+      "Read how SignuDoc collects, uses, shares, retains, and protects information for its public U.S. e-signature service.",
+    ),
+    title: signingMessage(language, "Privacy Policy | SignuDoc"),
+  };
+}
 
 export default async function PrivacyPage() {
   await requireHostedMode();
 
   const privacyAddress = await findPublicSupportAddress();
-  const language = getSignerLanguage();
+  const language = await getRequestLanguage();
   const t = signingMessage.bind(null, language);
 
   return (
