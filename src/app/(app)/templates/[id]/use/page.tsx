@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { UseTemplateShell } from "@/components/templates/use-template-shell";
 import { getAuthSession } from "@/lib/auth/server";
+import { getSignerLanguage } from "@/lib/signer-language";
 import { getDb } from "@/lib/db/connection";
 import { getUseTemplateDataForUser, TemplateError } from "@/lib/templates";
 
@@ -23,7 +24,7 @@ export default async function UseTemplatePage({
     const session = await getAuthSession();
 
     template = session
-      ? await getUseTemplateDataForUser(session.user.id, id, getDb())
+      ? await getUseTemplateDataForUser(session.user.id, id, getDb(), getSignerLanguage())
       : null;
   } catch (error) {
     failed = true;

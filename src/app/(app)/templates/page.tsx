@@ -1,5 +1,6 @@
 import { TemplatesShell } from "@/components/templates/templates-shell";
 import { getAuthSession } from "@/lib/auth/server";
+import { getSignerLanguage } from "@/lib/signer-language";
 import { getDb } from "@/lib/db/connection";
 import { listTemplatesForUser } from "@/lib/templates";
 
@@ -11,7 +12,7 @@ export default async function TemplatesPage() {
     const session = await getAuthSession();
 
     templates = session
-      ? await listTemplatesForUser(session.user.id, getDb())
+      ? await listTemplatesForUser(session.user.id, getDb(), getSignerLanguage())
       : [];
   } catch {
     initialState = "error";

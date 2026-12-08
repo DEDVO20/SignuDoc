@@ -14,6 +14,8 @@ import {
   duplicateSignerEmailMessage,
   signerIdentityKey,
 } from "@/lib/schemas/signer";
+import { useSigningLanguage, useSigningMessages } from "@/components/signing/signing-language-provider";
+import { signingErrorMessage, type SigningTranslator } from "@/lib/signing-messages";
 import type { UseTemplateData } from "@/lib/templates";
 
 type UseTemplateShellProps = {
@@ -32,11 +34,10 @@ type PersonErrors = {
   name?: string;
 };
 
-const genericError = "Something went wrong. Please try again.";
-
 function findErrors(
   people: readonly Person[],
   roles: readonly { name: string; step?: number }[],
+  t: SigningTranslator,
 ): PersonErrors[] {
   // The roles' steps of the signing order. A template saved before steps
   // existed has none, and its people sign one after the other.
@@ -79,7 +80,9 @@ function findErrors(
     } else if ((personCounts.get(signerIdentityKey(person)) ?? 0) > 1) {
       errors.email = duplicateSignerEmailMessage;
     } else if (email.length > 0 && sameStepIndex >= 0) {
-      errors.email = `${roles[sameStepIndex]?.name ?? "Another signer"} has this address too and signs at the same time. People who share an address sign one after the other, so use a different address here.`;
+      errors.email = t("{name} has this address too and signs at the same time. People who share an address sign one after the other, so use a different address here.", {
+        name: roles[sameStepIndex]?.name ?? t("Another signer"),
+      });
     }
 
     return errors;
@@ -91,6 +94,9 @@ export function UseTemplateShell({
   errorMessage,
   template,
 }: UseTemplateShellProps) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
+  const genericError = t("Something went wrong. Please try again.");
   const [title, setTitle] = useState(template?.name ?? "");
   const [people, setPeople] = useState<Person[]>(() =>
     (template?.roles ?? []).map(() => ({ email: "", name: "" })),
@@ -102,23 +108,24 @@ export function UseTemplateShell({
   if (!template) {
     return (
       <div className="space-y-5">
-        <PageHeader title="Use a template" />
+        <PageHeader title={t("Use a template")} />
         <StatusPanel
-          action={{ href: "/templates", label: "Back to templates" }}
+          action={{ href: "/templates", label: t("Back to templates") }}
           description={
-            errorMessage ??
-            "We couldn't load this template. Try again in a moment."
+            errorMessage
+              ? signingErrorMessage(language, errorMessage)
+              : t("We couldn't load this template. Try again in a moment.")
           }
-          title="This template can't be used"
+          title={t("This template can't be used")}
           tone="error"
         />
       </div>
     );
   }
 
-  const errors = findErrors(people, template.roles);
+  const errors = findErrors(people, template.roles, t);
   const titleError =
-    title.trim().length === 0 ? "Give the envelope a title" : undefined;
+    title.trim().length === 0 ? t("Give the envelope a title") : undefined;
   const canSubmit =
     !titleError && errors.every((error) => !error.name && !error.email);
 
@@ -171,7 +178,7 @@ export function UseTemplateShell({
     <div className="space-y-5">
       <PageHeader
         description={`${template.name} · ${template.pageCountLabel} · ${template.fieldCountLabel}`}
-        title="Use a template"
+        title={t("Use a template")}
       />
 
       <form
@@ -183,7 +190,7 @@ export function UseTemplateShell({
       >
         <label className="grid max-w-xl gap-1.5">
           <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-            Envelope title
+            {t("Envelope title")}
           </span>
           <input
             aria-invalid={showErrors && titleError ? true : undefined}
@@ -210,11 +217,10 @@ export function UseTemplateShell({
         <div className="space-y-3">
           <div className="space-y-1">
             <h2 className="text-lg font-extrabold text-(--fg)">
-              Who is signing this time?
+              {t("Who is signing this time?")}
             </h2>
             <p className="text-sm leading-6 text-(--secondary)">
-              They receive the document in this order. The fields are already
-              placed for each of them.
+              {t("They receive the document in this order. The fields are already placed for each of them.")}
             </p>
           </div>
 
@@ -245,31 +251,30 @@ export function UseTemplateShell({
                   role.step !== undefined &&
                   template.roles[index - 1]?.step === role.step ? (
                     <p className="mt-2 text-[0.8125rem] leading-5 text-(--secondary)">
-                      Signs at the same time as{" "}
-                      {template.roles[index - 1]?.name}.
+                      {t("Signs at the same time as {name}.", { name: template.roles[index - 1]?.name ?? "" })}
                     </p>
                   ) : null}
                   {role.kind === "approver" ? (
                     <p className="mt-2 text-[0.8125rem] leading-5 text-(--secondary)">
-                      Approves or rejects the document, with no fields.
+                      {t("Approves or rejects the document, with no fields.")}
                     </p>
                   ) : null}
 
                   <div className="mt-3 grid gap-x-4 gap-y-3 md:grid-cols-2">
                     <label className="grid auto-rows-min gap-1.5">
                       <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                        Name
+                        {t("Name")}
                       </span>
                       <input
                         aria-invalid={nameError ? true : undefined}
-                        aria-label={`${role.name} name`}
+                        aria-label={t("{name} name", { name: role.name })}
                         className="field-input"
                         disabled={isSubmitting}
                         maxLength={120}
                         onChange={(event) =>
                           updatePerson(index, { name: event.target.value })
                         }
-                        placeholder="Jane Smith"
+                        placeholder={t("Jane Smith")}
                         type="text"
                         value={person.name}
                       />
@@ -278,25 +283,25 @@ export function UseTemplateShell({
                           className="text-xs font-semibold text-(--danger)"
                           role="alert"
                         >
-                          {nameError}
+                          {signingErrorMessage(language, nameError)}
                         </span>
                       ) : null}
                     </label>
 
                     <label className="grid auto-rows-min gap-1.5">
                       <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                        Email
+                        {t("Email")}
                       </span>
                       <input
                         aria-invalid={emailError ? true : undefined}
-                        aria-label={`${role.name} email`}
+                        aria-label={t("{name} email", { name: role.name })}
                         className="field-input"
                         disabled={isSubmitting}
                         maxLength={320}
                         onChange={(event) =>
                           updatePerson(index, { email: event.target.value })
                         }
-                        placeholder="jane@company.com"
+                        placeholder={t("jane@company.com")}
                         type="email"
                         value={person.email}
                       />
@@ -305,7 +310,7 @@ export function UseTemplateShell({
                           className="text-xs font-semibold text-(--danger)"
                           role="alert"
                         >
-                          {emailError}
+                          {signingErrorMessage(language, emailError)}
                         </span>
                       ) : null}
                     </label>
@@ -317,14 +322,12 @@ export function UseTemplateShell({
         </div>
 
         <p className="text-sm leading-6 text-(--secondary)">
-          Nothing is sent yet. You will see the review step next, where you can
-          still change the fields, add people who get a copy, or add an extra
-          check before signing.
+          {t("Nothing is sent yet. You will see the review step next, where you can still change the fields, add people who get a copy, or add an extra check before signing.")}
         </p>
 
         {submitError ? (
           <div className="notice notice-danger" role="alert">
-            <p>{submitError}</p>
+            <p>{signingErrorMessage(language, submitError)}</p>
           </div>
         ) : null}
 
@@ -334,10 +337,10 @@ export function UseTemplateShell({
             href="/templates"
             variant="secondary"
           >
-            Cancel
+            {t("Cancel")}
           </ShellButton>
           <ShellButton loading={isSubmitting} type="submit">
-            {isSubmitting ? "Creating..." : "Create draft"}
+            {isSubmitting ? t("Creating...") : t("Create draft")}
           </ShellButton>
         </div>
       </form>
