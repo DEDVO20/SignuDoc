@@ -1680,6 +1680,19 @@ const spanish = {
   "Contact | SignuDoc": "Contacto | SignuDoc",
   "Read how SignuDoc collects, uses, shares, retains, and protects information for its public U.S. e-signature service.": "Lea cómo SignuDoc recopila, usa, comparte, conserva y protege la información en su servicio público de firma electrónica en EE. UU.",
   "Privacy Policy | SignuDoc": "Política de privacidad | SignuDoc",
+  "You are the only administrator. Make someone else an administrator first, then close your account.": "Usted es el único administrador. Primero haga administrador a otra persona y luego cierre su cuenta.",
+  "Check the highlighted fields.": "Revise los campos marcados.",
+  "Part 11 mode is on, so finished envelopes are kept until you delete them. Leave this empty.": "El modo Part 11 está activado, por lo que los sobres finalizados se conservan hasta que los elimine manualmente. Deje este campo vacío.",
+  "Enter one or more domains, such as yourcompany.com": "Ingrese uno o más dominios, como suempresa.com",
+  "Enter a color as six letters and digits, such as #1a73e8": "Ingrese un color de seis letras y dígitos, como #1a73e8",
+  "Choose when signers agree": "Elija cuándo aceptan los firmantes",
+  "Enter the words signers should read, or leave this empty": "Ingrese el texto que deben leer los firmantes o déjelo vacío",
+  "Enter the name of your organization": "Ingrese el nombre de su organización",
+  "Enter a full web address starting with https://": "Ingrese una dirección web completa que comience con https://",
+  "Enter a number of days, 30 or more, or leave this empty": "Ingrese un número de días de 30 o más, o déjelo vacío",
+  "Enter a valid email address, or leave this empty": "Ingrese una dirección de correo válida o déjela vacía",
+  "Choose who can create an account": "Elija quién puede crear una cuenta",
+  "Enter an email address people can write to for help": "Ingrese una dirección de correo a la que puedan escribir para pedir ayuda",
 } as const;
 
 type SigningMessage = keyof typeof spanish;
