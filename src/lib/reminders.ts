@@ -28,6 +28,7 @@ import {
   EMAIL_NOT_CONNECTED_MESSAGE,
   isEmailNotConnectedError,
   type EmailService,
+  type TransactionalEmailMessage,
 } from "./services/email.ts";
 import {
   buildAccountLine,
@@ -267,9 +268,11 @@ function buildReminderEmail(input: {
   signerName: string;
   signerRole?: "approver" | "signer";
   signingUrl: string;
-}) {
+}): TransactionalEmailMessage {
   const automatic = input.kind === "automatic";
-  const template = automatic ? "automatic_reminder" : "manual_nudge";
+  const template: "automatic_reminder" | "manual_nudge" = automatic
+    ? "automatic_reminder"
+    : "manual_nudge";
   if (getSignerLanguage() === "es") {
     return {
       ...buildSigningInvitationEmail({
@@ -548,25 +551,25 @@ async function persistReminder(
     const auditEvent = await recordAuditEvent(
       request.kind === "manual"
         ? {
-            actorEmail: request.senderEmail,
-            actorType: "sender",
-            createdAt: dispatchedAt,
-            envelopeId,
-            event: "reminded_manual",
-            ipAddress: request.ipAddress ?? null,
-            metadata: signerMetadata,
-            userAgent: request.userAgent ?? null,
-          }
+          actorEmail: request.senderEmail,
+          actorType: "sender",
+          createdAt: dispatchedAt,
+          envelopeId,
+          event: "reminded_manual",
+          ipAddress: request.ipAddress ?? null,
+          metadata: signerMetadata,
+          userAgent: request.userAgent ?? null,
+        }
         : {
-            actorType: "system",
-            createdAt: dispatchedAt,
-            envelopeId,
-            event: "reminded_auto",
-            metadata: {
-              ...signerMetadata,
-              intervalDays: persistedEnvelope.reminderIntervalDays,
-            },
+          actorType: "system",
+          createdAt: dispatchedAt,
+          envelopeId,
+          event: "reminded_auto",
+          metadata: {
+            ...signerMetadata,
+            intervalDays: persistedEnvelope.reminderIntervalDays,
           },
+        },
       tx,
     );
 
