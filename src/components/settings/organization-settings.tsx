@@ -3,6 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 
+import {
+  useSigningLanguage,
+  useSigningMessages,
+} from "@/components/signing/signing-language-provider";
 import { FieldShell, ShellButton } from "@/components/shared/form-shell";
 import { ApiKeysPanel } from "@/components/settings/api-keys-panel";
 import { BrandingPanel } from "@/components/settings/branding-panel";
@@ -38,6 +42,10 @@ import type {
   OrganizationSettingsField,
   OrganizationSettingsView,
 } from "@/lib/organization-settings";
+import {
+  signingErrorMessage,
+  type SigningTranslator,
+} from "@/lib/signing-messages";
 import type { SignupMode } from "@/lib/signup-policy";
 
 // The administrator's part of Settings: what the install is called, who can
@@ -72,11 +80,7 @@ type EmailResponse = {
 
 type EmailAction = "add_domain" | "recheck" | "send_test";
 
-const consentTimingOptions: Array<{
-  atFinish: boolean;
-  description: string;
-  label: string;
-}> = [
+const consentTimingOptions = [
   {
     atFinish: false,
     description:
@@ -89,34 +93,32 @@ const consentTimingOptions: Array<{
       "Signers open the document straight away and agree in the Finish dialog, just before they sign. Approvers, Part 11 envelopes and certificate signatures still agree first.",
     label: "When they finish signing",
   },
-];
+] as const;
 
-const signupModeOptions: Array<{
-  description: string;
-  label: string;
-  value: SignupMode;
-}> = [
+const signupModeOptions = [
   {
     description:
       "Only people whose email address is at one of your domains can create an account.",
     label: "People at my organization",
-    value: "domains",
+    value: "domains" as SignupMode,
   },
   {
     description: "Nobody new can create an account.",
     label: "Nobody",
-    value: "closed",
+    value: "closed" as SignupMode,
   },
   {
     description: "Anyone who finds this site can create an account.",
     label: "Anyone",
-    value: "open",
+    value: "open" as SignupMode,
   },
-];
+] as const;
 
 export function OrganizationSettings({
   initialSettings,
 }: OrganizationSettingsProps) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const router = useRouter();
   const [values, setValues] = useState(initialSettings);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -238,7 +240,10 @@ export function OrganizationSettings({
       setValues(payload.settings);
       setSavedConsentDisclosure(payload.settings.consentDisclosure);
       setEmailRevision((revision) => revision + 1);
-      setFeedback({ message: "Organization settings saved.", tone: "success" });
+      setFeedback({
+        message: t("Organization settings saved."),
+        tone: "success",
+      });
       // The header and the accent color come from the layout around this
       // page, which only looks them up again when asked to.
       router.refresh();
@@ -258,13 +263,14 @@ export function OrganizationSettings({
     >
       <div className="space-y-8">
         <div className="space-y-2">
-          <p className="section-eyebrow">Administrator</p>
+          <p className="section-eyebrow">{t("Administrator")}</p>
           <h2 className="text-2xl font-extrabold tracking-[-0.03em] text-(--fg)">
-            Organization
+            {t("Organization")}
           </h2>
           <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-            These settings apply to everyone who uses this site. Only you, the
-            administrator, can see and change them.
+            {t(
+              "These settings apply to everyone who uses this site. Only you, the administrator, can see and change them.",
+            )}
           </p>
         </div>
 
@@ -275,7 +281,7 @@ export function OrganizationSettings({
             }`}
             role={feedback.tone === "error" ? "alert" : "status"}
           >
-            {feedback.message}
+            {signingErrorMessage(language, feedback.message)}
           </p>
         ) : null}
 
@@ -283,9 +289,15 @@ export function OrganizationSettings({
           <div className="grid gap-4 sm:grid-cols-2">
             <FieldShell
               disabled={isSaving}
-              error={errors.organizationName}
-              helper="Shown in the header and in every email this site sends."
-              label="Organization name"
+              error={
+                errors.organizationName
+                  ? signingErrorMessage(language, errors.organizationName)
+                  : undefined
+              }
+              helper={t(
+                "Shown in the header and in every email this site sends.",
+              )}
+              label={t("Organization name")}
               name="organization-name"
               onChange={handleChange("organizationName")}
               readOnly={false}
@@ -309,12 +321,16 @@ export function OrganizationSettings({
 
           <fieldset className="space-y-4 border-t border-(--border) pt-8">
             <legend className="float-left mb-4 w-full text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
-              Who can create an account
+              {t("Who can create an account")}
             </legend>
             <p className="clear-both max-w-2xl text-sm leading-6 text-(--secondary)">
               {values.part11Mode
-                ? "Part 11 mode is on, so this covers signers too. A Part 11 envelope goes only to someone with an account here whose identity an administrator has confirmed under People, so choose a rule that lets the people you send to create one."
-                : "This is about people who send documents. People who are sent a document to sign don't need an account."}
+                ? t(
+                    "Part 11 mode is on, so this covers signers too. A Part 11 envelope goes only to someone with an account here whose identity an administrator has confirmed under People, so choose a rule that lets the people you send to create one.",
+                  )
+                : t(
+                    "This is about people who send documents. People who are sent a document to sign don't need an account.",
+                  )}
             </p>
             <div className="space-y-3">
               {signupModeOptions.map((option) => (
@@ -333,10 +349,10 @@ export function OrganizationSettings({
                   />
                   <span className="space-y-1">
                     <span className="block text-sm font-bold text-(--fg)">
-                      {option.label}
+                      {t(option.label)}
                     </span>
                     <span className="block text-sm leading-6 text-(--secondary)">
-                      {option.description}
+                      {t(option.description)}
                     </span>
                   </span>
                 </label>
@@ -346,9 +362,13 @@ export function OrganizationSettings({
               <div className="max-w-xl">
                 <FieldShell
                   disabled={isSaving}
-                  error={errors.allowedEmailDomains}
-                  helper="Separate several domains with commas."
-                  label="Email domains"
+                  error={
+                    errors.allowedEmailDomains
+                      ? signingErrorMessage(language, errors.allowedEmailDomains)
+                      : undefined
+                  }
+                  helper={t("Separate several domains with commas.")}
+                  label={t("Email domains")}
                   name="allowed-email-domains"
                   onChange={handleChange("allowedEmailDomains")}
                   placeholder="yourcompany.com"
@@ -361,18 +381,24 @@ export function OrganizationSettings({
 
           <div className="space-y-5 border-t border-(--border) pt-8">
             <h3 className="text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
-              Email addresses
+              {t("Email addresses")}
             </h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <FieldShell
                 disabled={isSaving || values.senderAddressFromEnv}
-                error={errors.senderAddress}
+                error={
+                  errors.senderAddress
+                    ? signingErrorMessage(language, errors.senderAddress)
+                    : undefined
+                }
                 helper={
                   values.senderAddressFromEnv
-                    ? "Set by the RESEND_FROM_EMAIL environment variable."
-                    : "The address emails come from, at a domain you own. A subdomain such as notifications@sign.yourcompany.com keeps this site's mail apart from your everyday email."
+                    ? t("Set by the RESEND_FROM_EMAIL environment variable.")
+                    : t(
+                        "The address emails come from, at a domain you own. A subdomain such as notifications@sign.yourcompany.com keeps this site's mail apart from your everyday email.",
+                      )
                 }
-                label="Send email from"
+                label={t("Send email from")}
                 name="sender-address"
                 onChange={handleChange("senderAddress")}
                 placeholder="sign@yourcompany.com"
@@ -382,13 +408,17 @@ export function OrganizationSettings({
               />
               <FieldShell
                 disabled={isSaving || values.supportAddressFromEnv}
-                error={errors.supportAddress}
+                error={
+                  errors.supportAddress
+                    ? signingErrorMessage(language, errors.supportAddress)
+                    : undefined
+                }
                 helper={
                   values.supportAddressFromEnv
-                    ? "Set by the SUPPORT_EMAIL environment variable."
-                    : "Where replies and questions from signers go."
+                    ? t("Set by the SUPPORT_EMAIL environment variable.")
+                    : t("Where replies and questions from signers go.")
                 }
-                label="Support address"
+                label={t("Support address")}
                 name="support-address"
                 onChange={handleChange("supportAddress")}
                 placeholder="help@yourcompany.com"
@@ -403,18 +433,23 @@ export function OrganizationSettings({
             <div className="space-y-5 border-t border-(--border) pt-8">
               <div className="space-y-2">
                 <h3 className="text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
-                  Your terms and privacy policy
+                  {t("Your terms and privacy policy")}
                 </h3>
                 <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-                  Optional. Links to pages on your own website, shown in the
-                  footer of this site and of its emails.
+                  {t(
+                    "Optional. Links to pages on your own website, shown in the footer of this site and of its emails.",
+                  )}
                 </p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FieldShell
                   disabled={isSaving}
-                  error={errors.termsUrl}
-                  label="Terms link"
+                  error={
+                    errors.termsUrl
+                      ? signingErrorMessage(language, errors.termsUrl)
+                      : undefined
+                  }
+                  label={t("Terms link")}
                   name="terms-url"
                   onChange={handleChange("termsUrl")}
                   placeholder="https://yourcompany.com/terms"
@@ -423,8 +458,12 @@ export function OrganizationSettings({
                 />
                 <FieldShell
                   disabled={isSaving}
-                  error={errors.privacyUrl}
-                  label="Privacy policy link"
+                  error={
+                    errors.privacyUrl
+                      ? signingErrorMessage(language, errors.privacyUrl)
+                      : undefined
+                  }
+                  label={t("Privacy policy link")}
                   name="privacy-url"
                   onChange={handleChange("privacyUrl")}
                   placeholder="https://yourcompany.com/privacy"
@@ -433,15 +472,15 @@ export function OrganizationSettings({
                 />
               </div>
               <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-                Without a privacy policy link, signers see{" "}
+                {t("Without a privacy policy link, signers see")}{" "}
                 <a
                   className="font-semibold text-(--accent-ink) underline decoration-[rgb(var(--accent-rgb)/0.35)] underline-offset-4"
                   href="/signer-privacy"
                   target="_blank"
                 >
-                  a notice built from these settings
+                  {t("a notice built from these settings")}
                 </a>
-                . Check that it is right for your organization.
+                {t(". Check that it is right for your organization.")}
               </p>
             </div>
           ) : null}
@@ -450,14 +489,12 @@ export function OrganizationSettings({
             <div className="space-y-5 border-t border-(--border) pt-8">
               <div className="space-y-2">
                 <h3 className="text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
-                  What signers agree to before signing
+                  {t("What signers agree to before signing")}
                 </h3>
                 <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-                  Optional. Signers read this and tick a box to agree to use
-                  electronic records and signatures before they sign. Leave it
-                  empty to use the standard text, or press &ldquo;Start from the
-                  standard text&rdquo; to edit it. The words each signer saw are
-                  kept with their record.
+                  {t(
+                    'Optional. Signers read this and tick a box to agree to use electronic records and signatures before they sign. Leave it empty to use the standard text, or press "Start from the standard text" to edit it. The words each signer saw are kept with their record.',
+                  )}
                 </p>
               </div>
               <Field className="gap-2 text-sm">
@@ -465,7 +502,7 @@ export function OrganizationSettings({
                   className="text-[0.8125rem] font-semibold text-(--secondary)"
                   htmlFor="consent-disclosure"
                 >
-                  Disclosure text
+                  {t("Disclosure text")}
                 </FieldLabel>
                 <Textarea
                   aria-describedby="consent-disclosure-description"
@@ -480,7 +517,7 @@ export function OrganizationSettings({
                   maxLength={6000}
                   name="consent-disclosure"
                   onChange={(event) => setConsentDisclosure(event.target.value)}
-                  placeholder="Standard text"
+                  placeholder={t("Standard text")}
                   value={values.consentDisclosure}
                 />
                 {errors.consentDisclosure ? (
@@ -488,21 +525,20 @@ export function OrganizationSettings({
                     className="text-xs font-semibold text-(--danger)"
                     id="consent-disclosure-description"
                   >
-                    {errors.consentDisclosure}
+                    {signingErrorMessage(language, errors.consentDisclosure)}
                   </FieldError>
                 ) : (
                   <FieldDescription
                     className="text-xs leading-5 text-(--tertiary)"
                     id="consent-disclosure-description"
                   >
-                    Separate paragraphs with a blank line. Start a line with ##
-                    and a space to make a heading. Write {"{sender}"} where the
-                    sender&apos;s name goes and {"{contact}"} where the address
-                    to write to goes.
+                    {t(
+                      "Separate paragraphs with a blank line. Start a line with ## and a space to make a heading. Write {sender} where the sender's name goes and {contact} where the address to write to goes.",
+                    )}
                   </FieldDescription>
                 )}
                 <p className="text-xs leading-5 text-(--secondary)">
-                  {CUSTOM_DISCLOSURE_LEGAL_NOTE}
+                  {signingErrorMessage(language, CUSTOM_DISCLOSURE_LEGAL_NOTE)}
                 </p>
               </Field>
               <div className="flex flex-wrap gap-3">
@@ -513,7 +549,7 @@ export function OrganizationSettings({
                   }
                   variant="secondary"
                 >
-                  Start from the standard text
+                  {t("Start from the standard text")}
                 </ShellButton>
                 {values.consentDisclosure.length > 0 ? (
                   <ShellButton
@@ -521,13 +557,13 @@ export function OrganizationSettings({
                     onClick={() => setConsentDisclosure("")}
                     variant="ghost"
                   >
-                    Use the standard text
+                    {t("Use the standard text")}
                   </ShellButton>
                 ) : null}
               </div>
               <fieldset className="space-y-3">
                 <legend className="mb-3 text-[0.8125rem] font-semibold text-(--secondary)">
-                  When signers agree
+                  {t("When signers agree")}
                 </legend>
                 {consentTimingOptions.map((option) => (
                   <label
@@ -551,10 +587,10 @@ export function OrganizationSettings({
                     />
                     <span className="space-y-1">
                       <span className="block text-sm font-bold text-(--fg)">
-                        {option.label}
+                        {t(option.label)}
                       </span>
                       <span className="block text-sm leading-6 text-(--secondary)">
-                        {option.description}
+                        {t(option.description)}
                       </span>
                     </span>
                   </label>
@@ -566,29 +602,33 @@ export function OrganizationSettings({
           <div className="space-y-5 border-t border-(--border) pt-8">
             <div className="space-y-2">
               <h3 className="text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
-                How long to keep finished documents
+                {t("How long to keep finished documents")}
               </h3>
               <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-                Optional. After this many days a completed, declined or voided
-                envelope is deleted with its audit trail. Its sender is emailed
-                30 days before. Leave empty to keep them until someone deletes
-                them. Many records must be kept for years, so check what applies
-                to you before setting this.
+                {t(
+                  "Optional. After this many days a completed, declined or voided envelope is deleted with its audit trail. Its sender is emailed 30 days before. Leave empty to keep them until someone deletes them. Many records must be kept for years, so check what applies to you before setting this.",
+                )}
               </p>
             </div>
             <div className="max-w-xs">
               <FieldShell
                 disabled={isSaving || values.part11Mode}
-                error={errors.retentionDays}
-                helper={
-                  values.part11Mode
-                    ? "Off while Part 11 mode is on: those records are deleted by hand only."
+                error={
+                  errors.retentionDays
+                    ? signingErrorMessage(language, errors.retentionDays)
                     : undefined
                 }
-                label="Days to keep"
+                helper={
+                  values.part11Mode
+                    ? t(
+                        "Off while Part 11 mode is on: those records are deleted by hand only.",
+                      )
+                    : undefined
+                }
+                label={t("Days to keep")}
                 name="retention-days"
                 onChange={handleChange("retentionDays")}
-                placeholder="Keep until deleted"
+                placeholder={t("Keep until deleted")}
                 readOnly={false}
                 value={values.retentionDays}
               />
@@ -596,7 +636,7 @@ export function OrganizationSettings({
           </div>
 
           <ShellButton className="w-fit" loading={isSaving} type="submit">
-            {isSaving ? "Saving..." : "Save organization settings"}
+            {isSaving ? t("Saving...") : t("Save organization settings")}
           </ShellButton>
         </form>
 
@@ -614,17 +654,19 @@ export function OrganizationSettings({
               showCloseButton={false}
             >
               <DialogHeader className="space-y-3">
-                <DialogTitle>{CUSTOM_DISCLOSURE_NOTICE.title}</DialogTitle>
+                <DialogTitle>
+                  {signingErrorMessage(language, CUSTOM_DISCLOSURE_NOTICE.title)}
+                </DialogTitle>
                 <DialogDescription asChild>
                   <div className="space-y-3 text-sm leading-6 text-(--secondary)">
                     {CUSTOM_DISCLOSURE_NOTICE.paragraphs.map((paragraph) => (
                       <p key={paragraph.text}>
                         {paragraph.lead ? (
                           <strong className="font-bold text-(--fg)">
-                            {paragraph.lead}{" "}
+                            {signingErrorMessage(language, paragraph.lead)}{" "}
                           </strong>
                         ) : null}
-                        {paragraph.text}
+                        {signingErrorMessage(language, paragraph.text)}
                       </p>
                     ))}
                   </div>
@@ -635,10 +677,10 @@ export function OrganizationSettings({
                   onClick={() => setIsDisclosureNoticeOpen(false)}
                   variant="secondary"
                 >
-                  Cancel
+                  {t("Cancel")}
                 </ShellButton>
                 <ShellButton onClick={() => void saveSettings(true)}>
-                  {CUSTOM_DISCLOSURE_NOTICE.agree}
+                  {signingErrorMessage(language, CUSTOM_DISCLOSURE_NOTICE.agree)}
                 </ShellButton>
               </DialogFooter>
             </DialogContent>
@@ -691,6 +733,8 @@ async function fetchEmailStatus(
 }
 
 function EmailSetupPanel() {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const [status, setStatus] = useState<EmailStatus | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<EmailAction | null>(null);
@@ -745,7 +789,9 @@ function EmailSetupPanel() {
         setTestResult(
           payload.test.sent
             ? {
-                message: `Test email sent to ${payload.test.to}. Check that inbox.`,
+                message: t("Test email sent to {email}. Check that inbox.", {
+                  email: payload.test.to,
+                }),
                 tone: "success",
               }
             : { message: payload.test.message, tone: "error" },
@@ -760,7 +806,7 @@ function EmailSetupPanel() {
     }
   }
 
-  const summary = status ? describeEmailStatus(status) : null;
+  const summary = status ? describeEmailStatus(status, t) : null;
   const canSendTest =
     status !== null &&
     status.state !== "missing_key" &&
@@ -770,18 +816,18 @@ function EmailSetupPanel() {
   return (
     <div className="space-y-5 border-t border-(--border) pt-8" id="email-setup">
       <h3 className="text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
-        Email setup
+        {t("Email setup")}
       </h3>
 
       {loadError ? (
         <p className="notice notice-danger" role="alert">
-          {loadError}
+          {signingErrorMessage(language, loadError)}
         </p>
       ) : null}
 
       {!summary ? (
         loadError ? null : (
-          <p className="text-sm text-(--secondary)">Checking email…</p>
+          <p className="text-sm text-(--secondary)">{t("Checking email…")}</p>
         )
       ) : (
         <div
@@ -833,8 +879,8 @@ function EmailSetupPanel() {
             onClick={() => void runAction("add_domain")}
           >
             {pendingAction === "add_domain"
-              ? "Adding..."
-              : `Set up ${status.domain}`}
+              ? t("Adding...")
+              : t("Set up {domain}", { domain: status.domain })}
           </ShellButton>
         ) : null}
         {status?.state === "domain_pending" ? (
@@ -843,7 +889,9 @@ function EmailSetupPanel() {
             loading={pendingAction === "recheck"}
             onClick={() => void runAction("recheck")}
           >
-            {pendingAction === "recheck" ? "Checking..." : "Check DNS records"}
+            {pendingAction === "recheck"
+              ? t("Checking...")
+              : t("Check DNS records")}
           </ShellButton>
         ) : null}
         {canSendTest ? (
@@ -854,15 +902,15 @@ function EmailSetupPanel() {
             variant="secondary"
           >
             {pendingAction === "send_test"
-              ? "Sending..."
-              : "Send me a test email"}
+              ? t("Sending...")
+              : t("Send me a test email")}
           </ShellButton>
         ) : null}
         {status?.state === "restricted_key" ||
         status?.state === "error" ||
         status?.state === "test_sender" ? (
           <ShellButton href={RESEND_DOMAINS_URL} variant="ghost">
-            Open Resend
+            {t("Open Resend")}
           </ShellButton>
         ) : null}
       </div>
@@ -874,7 +922,9 @@ function EmailSetupPanel() {
           }`}
           role={testResult.tone === "error" ? "alert" : "status"}
         >
-          {testResult.message}
+          {testResult.tone === "error"
+            ? signingErrorMessage(language, testResult.message)
+            : testResult.message}
         </p>
       ) : null}
     </div>
@@ -886,7 +936,10 @@ type EmailStep = {
   text: string;
 };
 
-function describeEmailStatus(status: EmailStatus): {
+function describeEmailStatus(
+  status: EmailStatus,
+  t: SigningTranslator,
+): {
   lines: string[];
   ready: boolean;
   steps?: EmailStep[];
@@ -896,156 +949,211 @@ function describeEmailStatus(status: EmailStatus): {
     case "capture":
       return {
         lines: [
-          "This is a development setup. Emails are saved to a folder on this machine instead of being sent.",
+          t(
+            "This is a development setup. Emails are saved to a folder on this machine instead of being sent.",
+          ),
         ],
         ready: true,
-        title: "Emails are being captured, not sent",
+        title: t("Emails are being captured, not sent"),
       };
     case "capture_refused":
       return status.onVercel
         ? {
             lines: [
-              "EMAIL_DRIVER=capture drops every email and cannot be used in production, so this site refuses to send anything: no sign-up confirmations and no signing invitations.",
+              t(
+                "EMAIL_DRIVER=capture drops every email and cannot be used in production, so this site refuses to send anything: no sign-up confirmations and no signing invitations.",
+              ),
             ],
             ready: false,
             steps: [
               {
-                text: "In this project on Vercel, open Settings, then Environment Variables, and remove EMAIL_DRIVER (or set it to resend).",
+                text: t(
+                  "In this project on Vercel, open Settings, then Environment Variables, and remove EMAIL_DRIVER (or set it to resend).",
+                ),
               },
               {
                 link: {
                   href: RESEND_MARKETPLACE_URL,
-                  label: "Resend on the Vercel Marketplace",
+                  label: t("Resend on the Vercel Marketplace"),
                 },
-                text: "Connect Resend and check that RESEND_API_KEY is listed for Production.",
+                text: t(
+                  "Connect Resend and check that RESEND_API_KEY is listed for Production.",
+                ),
               },
               {
-                text: "Open Deployments, open the ••• menu on the latest Production deployment and choose Redeploy, then reload this page.",
+                text: t(
+                  "Open Deployments, open the ••• menu on the latest Production deployment and choose Redeploy, then reload this page.",
+                ),
               },
             ],
-            title: "Email cannot be sent with EMAIL_DRIVER=capture",
+            title: t("Email cannot be sent with EMAIL_DRIVER=capture"),
           }
         : {
             lines: [
-              "EMAIL_DRIVER=capture drops every email and cannot be used in production, so this site refuses to send anything: no sign-up confirmations and no signing invitations.",
+              t(
+                "EMAIL_DRIVER=capture drops every email and cannot be used in production, so this site refuses to send anything: no sign-up confirmations and no signing invitations.",
+              ),
             ],
             ready: false,
             steps: [
               {
-                text: "Remove EMAIL_DRIVER=capture from the environment variables where this site runs (or set EMAIL_DRIVER=resend).",
+                text: t(
+                  "Remove EMAIL_DRIVER=capture from the environment variables where this site runs (or set EMAIL_DRIVER=resend).",
+                ),
               },
               {
                 link: {
                   href: "https://resend.com/api-keys",
-                  label: "Resend API keys",
+                  label: t("Resend API keys"),
                 },
-                text: "Configure a delivery provider by setting RESEND_API_KEY if it is not set already.",
+                text: t(
+                  "Configure a delivery provider by setting RESEND_API_KEY if it is not set already.",
+                ),
               },
-              { text: "Restart the app, then reload this page." },
+              { text: t("Restart the app, then reload this page.") },
             ],
-            title: "Email cannot be sent with EMAIL_DRIVER=capture",
+            title: t("Email cannot be sent with EMAIL_DRIVER=capture"),
           };
     case "missing_key":
       return status.onVercel
         ? {
             lines: [
-              "This site has no Resend API key, so it cannot send anything: no sign-up confirmations and no signing invitations.",
+              t(
+                "This site has no Resend API key, so it cannot send anything: no sign-up confirmations and no signing invitations.",
+              ),
             ],
             ready: false,
             steps: [
               {
                 link: {
                   href: RESEND_MARKETPLACE_URL,
-                  label: "Resend on the Vercel Marketplace",
+                  label: t("Resend on the Vercel Marketplace"),
                 },
-                text: "Open Resend on the Vercel Marketplace. Choose Install (or Connect Project if your team already has Resend) and connect it to this project.",
+                text: t(
+                  "Open Resend on the Vercel Marketplace. Choose Install (or Connect Project if your team already has Resend) and connect it to this project.",
+                ),
               },
               {
-                text: "In this project on Vercel, open Settings, then Environment Variables, and check that RESEND_API_KEY is listed for Production.",
+                text: t(
+                  "In this project on Vercel, open Settings, then Environment Variables, and check that RESEND_API_KEY is listed for Production.",
+                ),
               },
               {
-                text: "Open Deployments, open the ••• menu on the latest Production deployment and choose Redeploy. Environment variables only reach deployments made after they were added, so a site deployed before Resend was connected still has no key until it is redeployed.",
+                text: t(
+                  "Open Deployments, open the ••• menu on the latest Production deployment and choose Redeploy. Environment variables only reach deployments made after they were added, so a site deployed before Resend was connected still has no key until it is redeployed.",
+                ),
               },
               {
-                text: "When the new deployment is ready, reload this page.",
+                text: t("When the new deployment is ready, reload this page."),
               },
             ],
-            title: "Email is not connected",
+            title: t("Email is not connected"),
           }
         : {
             lines: [
-              "This site has no Resend API key, so it cannot send anything: no sign-up confirmations and no signing invitations.",
+              t(
+                "This site has no Resend API key, so it cannot send anything: no sign-up confirmations and no signing invitations.",
+              ),
             ],
             ready: false,
             steps: [
               {
                 link: {
                   href: "https://resend.com/api-keys",
-                  label: "Resend API keys",
+                  label: t("Resend API keys"),
                 },
-                text: "Create an API key in Resend with full access, so this page can add your domain and check its DNS records.",
+                text: t(
+                  "Create an API key in Resend with full access, so this page can add your domain and check its DNS records.",
+                ),
               },
               {
-                text: "Set it as the RESEND_API_KEY environment variable where this site runs.",
+                text: t(
+                  "Set it as the RESEND_API_KEY environment variable where this site runs.",
+                ),
               },
-              { text: "Restart the app, then reload this page." },
+              { text: t("Restart the app, then reload this page.") },
             ],
-            title: "Email is not connected",
+            title: t("Email is not connected"),
           };
     case "test_sender":
       return {
         lines: [
-          `Emails are going out from Resend's shared test address (${status.senderAddress}). Resend only delivers those to the owner of the Resend account, so signers and new users will not receive anything yet.`,
-          'Enter an address at your own domain in "Send email from" above and save. The DNS records to add will appear here.',
+          t(
+            "Emails are going out from Resend's shared test address ({address}). Resend only delivers those to the owner of the Resend account, so signers and new users will not receive anything yet.",
+            { address: status.senderAddress },
+          ),
+          t(
+            'Enter an address at your own domain in "Send email from" above and save. The DNS records to add will appear here.',
+          ),
         ],
         ready: false,
-        title: "Email only reaches you so far",
+        title: t("Email only reaches you so far"),
       };
     case "domain_missing":
       return {
         lines: [
-          `${status.domain} has not been added to your Resend account yet. Set it up here to get the DNS records that prove you own it.`,
+          t(
+            "{domain} has not been added to your Resend account yet. Set it up here to get the DNS records that prove you own it.",
+            { domain: status.domain },
+          ),
         ],
         ready: false,
-        title: `${status.domain} needs to be set up`,
+        title: t("{domain} needs to be set up", { domain: status.domain }),
       };
     case "domain_pending":
       return {
         lines: [
-          `Add these records where ${status.domain}'s DNS is managed, then check them. DNS changes can take a few minutes to be seen, and sometimes longer.`,
+          t(
+            "Add these records where {domain}'s DNS is managed, then check them. DNS changes can take a few minutes to be seen, and sometimes longer.",
+            { domain: status.domain },
+          ),
           ...(status.mayAlreadySend
             ? [
-                "Resend has verified part of this domain, so sending may already work. Send yourself a test email to find out. If it arrives, email is working.",
+                t(
+                  "Resend has verified part of this domain, so sending may already work. Send yourself a test email to find out. If it arrives, email is working.",
+                ),
               ]
             : []),
         ],
         ready: false,
-        title: `Waiting for ${status.domain}'s DNS records`,
+        title: t("Waiting for {domain}'s DNS records", {
+          domain: status.domain,
+        }),
       };
     case "restricted_key":
       return {
         lines: [
-          `This site's Resend key is only allowed to send email, so it cannot check ${status.domain} from here. Open Resend to add the domain and see its DNS records.`,
-          "When that is done, send yourself a test email. If it arrives, email is working.",
+          t(
+            "This site's Resend key is only allowed to send email, so it cannot check {domain} from here. Open Resend to add the domain and see its DNS records.",
+            { domain: status.domain },
+          ),
+          t(
+            "When that is done, send yourself a test email. If it arrives, email is working.",
+          ),
         ],
         ready: false,
-        title: "Finish the domain in Resend",
+        title: t("Finish the domain in Resend"),
       };
     case "ready":
       return {
         lines: [
-          `Emails are sent from ${status.senderAddress}, and ${status.domain} is verified.`,
+          t(
+            "Emails are sent from {address}, and {domain} is verified.",
+            { address: status.senderAddress, domain: status.domain },
+          ),
         ],
         ready: true,
-        title: "Email is working",
+        title: t("Email is working"),
       };
     case "error":
       return {
         lines: [
-          `Resend could not be asked about this site's email: ${status.message}`,
+          t("Resend could not be asked about this site's email: {message}", {
+            message: status.message,
+          }),
         ],
         ready: false,
-        title: "Email could not be checked",
+        title: t("Email could not be checked"),
       };
   }
 }
@@ -1057,10 +1165,15 @@ function DnsRecordsTable({
   domain: string;
   records: readonly EmailDnsRecord[];
 }) {
+  const t = useSigningMessages();
+
   if (records.length === 0) {
     return (
       <p className="text-sm leading-6 text-(--secondary)">
-        Resend did not list any records for {domain}. Open Resend to see them.
+        {t(
+          "Resend did not list any records for {domain}. Open Resend to see them.",
+          { domain },
+        )}
       </p>
     );
   }
@@ -1068,20 +1181,22 @@ function DnsRecordsTable({
   return (
     <div className="overflow-x-auto rounded-2xl border border-(--border)">
       <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-        <caption className="sr-only">DNS records to add for {domain}</caption>
+        <caption className="sr-only">
+          {t("DNS records to add for {domain}", { domain })}
+        </caption>
         <thead>
           <tr className="border-b border-(--border) bg-(--surface) text-xs text-(--tertiary)">
             <th className="px-4 py-3 font-semibold" scope="col">
-              Type
+              {t("Type")}
             </th>
             <th className="px-4 py-3 font-semibold" scope="col">
-              Name
+              {t("Name")}
             </th>
             <th className="px-4 py-3 font-semibold" scope="col">
-              Value
+              {t("Value")}
             </th>
             <th className="px-4 py-3 font-semibold" scope="col">
-              Status
+              {t("Status")}
             </th>
           </tr>
         </thead>
@@ -1095,7 +1210,7 @@ function DnsRecordsTable({
                 {record.type}
                 {record.priority !== null ? (
                   <span className="block text-xs font-normal text-(--tertiary)">
-                    Priority {record.priority}
+                    {t("Priority {priority}", { priority: record.priority })}
                   </span>
                 ) : null}
               </td>
@@ -1106,7 +1221,7 @@ function DnsRecordsTable({
                 {record.value}
               </td>
               <td className="px-4 py-3 text-(--secondary)">
-                {record.status === "verified" ? "Found" : "Not found yet"}
+                {record.status === "verified" ? t("Found") : t("Not found yet")}
               </td>
             </tr>
           ))}

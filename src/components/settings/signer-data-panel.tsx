@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 
+import {
+  useSigningLanguage,
+  useSigningMessages,
+} from "@/components/signing/signing-language-provider";
 import { FieldShell, ShellButton } from "@/components/shared/form-shell";
+import { signingErrorMessage } from "@/lib/signing-messages";
 
 // Answers a signer who asks what is stored about them, or for it to be
 // erased. Administrators only.
@@ -16,6 +21,8 @@ type ErasureResult = {
 };
 
 export function SignerDataPanel() {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const [email, setEmail] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [isErasing, setIsErasing] = useState(false);
@@ -48,17 +55,37 @@ export function SignerDataPanel() {
       }
 
       const webhookDeliveries = payload.deletedWebhookDeliveries
-        ? ` Deleted ${String(payload.deletedWebhookDeliveries)} stored webhook ${payload.deletedWebhookDeliveries === 1 ? "delivery" : "deliveries"}.`
+        ? ` ${
+            payload.deletedWebhookDeliveries === 1
+              ? t("Deleted {count} stored webhook delivery.", {
+                  count: payload.deletedWebhookDeliveries,
+                })
+              : t("Deleted {count} stored webhook deliveries.", {
+                  count: payload.deletedWebhookDeliveries,
+                })
+          }`
         : "";
       const skipped = payload.skippedInProgress.length
-        ? ` ${String(payload.skippedInProgress.length)} envelope(s) still out for signature were left alone: void them first, then erase again.`
+        ? ` ${t(
+            "{count} envelope(s) still out for signature were left alone: void them first, then erase again.",
+            { count: payload.skippedInProgress.length },
+          )}`
         : "";
       const kept = payload.keptPart11?.length
-        ? ` ${String(payload.keptPart11.length)} Part 11 record(s) were kept: they are deleted by hand only, once the rules that apply to them allow it.`
+        ? ` ${t(
+            "{count} Part 11 record(s) were kept: they are deleted by hand only, once the rules that apply to them allow it.",
+            { count: payload.keptPart11.length },
+          )}`
         : "";
 
       setMessage({
-        text: `Deleted ${String(payload.deletedEnvelopes)} finished envelope(s) and removed the signer from ${String(payload.removedFromDrafts)} draft(s).${webhookDeliveries}${skipped}${kept}`,
+        text: `${t(
+          "Deleted {deleted} finished envelope(s) and removed the signer from {drafts} draft(s).",
+          {
+            deleted: payload.deletedEnvelopes,
+            drafts: payload.removedFromDrafts,
+          },
+        )}${webhookDeliveries}${skipped}${kept}`,
         tone: "success",
       });
       setConfirmation("");
@@ -76,19 +103,17 @@ export function SignerDataPanel() {
     <div className="space-y-5 border-t border-(--border) pt-8">
       <div className="space-y-2">
         <h3 className="text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
-          Signer data requests
+          {t("Signer data requests")}
         </h3>
         <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-          When a signer asks what you hold about them, download it here. When
-          they ask for it to be erased, you can delete every finished envelope
-          they signed, with its files, audit trail and stored webhook
-          deliveries. Signed records are often ones you must keep, so erase only
-          when no law or open dispute requires them.
+          {t(
+            "When a signer asks what you hold about them, download it here. When they ask for it to be erased, you can delete every finished envelope they signed, with its files, audit trail and stored webhook deliveries. Signed records are often ones you must keep, so erase only when no law or open dispute requires them.",
+          )}
         </p>
       </div>
       <div className="grid max-w-xl gap-4">
         <FieldShell
-          label="Signer's email"
+          label={t("Signer's email")}
           name="signer-data-email"
           onChange={(event) => setEmail(event.target.value)}
           placeholder="jane@company.com"
@@ -104,11 +129,13 @@ export function SignerDataPanel() {
           download
           href={exportHref}
         >
-          Download their data (JSON)
+          {t("Download their data (JSON)")}
         </a>
         <FieldShell
-          helper="Type the email again to confirm erasure. This cannot be undone."
-          label="Confirm erasure"
+          helper={t(
+            "Type the email again to confirm erasure. This cannot be undone.",
+          )}
+          label={t("Confirm erasure")}
           name="signer-data-confirm"
           onChange={(event) => setConfirmation(event.target.value)}
           readOnly={false}
@@ -124,7 +151,7 @@ export function SignerDataPanel() {
           onClick={erase}
           variant="secondary"
         >
-          Erase this signer&apos;s records
+          {t("Erase this signer's records")}
         </ShellButton>
         {message ? (
           <p
@@ -133,7 +160,9 @@ export function SignerDataPanel() {
             }`}
             role={message.tone === "error" ? "alert" : "status"}
           >
-            {message.text}
+            {message.tone === "error"
+              ? signingErrorMessage(language, message.text)
+              : message.text}
           </p>
         ) : null}
       </div>

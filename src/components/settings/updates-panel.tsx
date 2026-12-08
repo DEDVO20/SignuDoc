@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 
+import {
+  useSigningLanguage,
+  useSigningMessages,
+} from "@/components/signing/signing-language-provider";
 import { ShellButton } from "@/components/shared/form-shell";
+import { signingErrorMessage } from "@/lib/signing-messages";
 import type { UpdateStatus } from "@/lib/software-update";
 
 // The SignuDoc section of Settings, for the administrator: the version this
@@ -18,6 +23,8 @@ export function UpdatesPanel({
 }: {
   initialStatus: UpdateStatus;
 }) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const [status, setStatus] = useState(initialStatus);
   const [isChecking, setIsChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,12 +64,12 @@ export function UpdatesPanel({
     >
       <div className="space-y-6">
         <div className="space-y-2">
-          <p className="section-eyebrow">Administrator</p>
+          <p className="section-eyebrow">{t("Administrator")}</p>
           <h2 className="text-2xl font-extrabold tracking-[-0.03em] text-(--fg)">
             SignuDoc
           </h2>
           <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-            This site runs SignuDoc version{" "}
+            {t("This site runs SignuDoc version")}{" "}
             <span
               className="font-bold text-(--fg)"
               data-testid="running-version"
@@ -72,10 +79,10 @@ export function UpdatesPanel({
             {status.commit ? (
               <>
                 {" "}
-                (commit <code className="text-(--fg)">{status.commit}</code>)
+                ({t("commit")} <code className="text-(--fg)">{status.commit}</code>)
               </>
             ) : null}
-            . New versions are published on{" "}
+            . {t("New versions are published on")}{" "}
             <a
               className={linkClassName}
               href={status.releasesUrl}
@@ -94,12 +101,12 @@ export function UpdatesPanel({
           onClick={checkNow}
           variant="secondary"
         >
-          {isChecking ? "Checking..." : "Check for updates"}
+          {isChecking ? t("Checking...") : t("Check for updates")}
         </ShellButton>
 
         {error ? (
           <p className="notice notice-danger" role="alert">
-            {error}
+            {signingErrorMessage(language, error)}
           </p>
         ) : null}
 
@@ -108,13 +115,13 @@ export function UpdatesPanel({
             check.updateAvailable ? (
               <div className="space-y-4" role="status">
                 <p className="notice notice-accent">
-                  <strong>{check.latest.name}</strong> is out. This site runs{" "}
+                  <strong>{check.latest.name}</strong> {t("is out. This site runs")}{" "}
                   {check.current}.
                 </p>
                 {check.latest.notes ? (
                   <div className="space-y-2">
                     <h3 className="text-base font-extrabold text-(--fg)">
-                      What&apos;s new
+                      {t("What's new")}
                     </h3>
                     <div className="max-h-80 space-y-1 overflow-y-auto rounded-2xl bg-(--surface) px-5 py-4 text-sm leading-6 text-(--secondary)">
                       <ReleaseNotes notes={check.latest.notes} />
@@ -127,25 +134,26 @@ export function UpdatesPanel({
                   rel="noreferrer"
                   target="_blank"
                 >
-                  Read the release on GitHub
+                  {t("Read the release on GitHub")}
                 </a>
               </div>
             ) : (
               <p className="notice notice-success" role="status">
-                You are up to date. {check.latest.version} is the latest
-                release.
+                {t("You are up to date. {version} is the latest release.", {
+                  version: check.latest.version,
+                })}
               </p>
             )
           ) : (
             <p className="notice notice-warning" role="status">
-              {check.error}{" "}
+              {signingErrorMessage(language, check.error)}{" "}
               <a
                 className={linkClassName}
                 href={status.releasesUrl}
                 rel="noreferrer"
                 target="_blank"
               >
-                See the releases
+                {t("See the releases")}
               </a>
             </p>
           )
@@ -194,18 +202,19 @@ function ReleaseNotes({ notes }: { notes: string }) {
 }
 
 function HowToUpdate({ status }: { status: UpdateStatus }) {
+  const t = useSigningMessages();
   const repository = status.repository;
 
   return (
     <div className="space-y-3 border-t border-(--border) pt-6">
       <h3 className="text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
-        How to update
+        {t("How to update")}
       </h3>
       {repository && !repository.isUpstream ? (
         <>
           <ol className="max-w-2xl list-decimal space-y-2 pl-5 text-sm leading-6 text-(--secondary)">
             <li>
-              In your repository{" "}
+              {t("In your repository")}{" "}
               <a
                 className={linkClassName}
                 href={repository.url}
@@ -214,18 +223,19 @@ function HowToUpdate({ status }: { status: UpdateStatus }) {
               >
                 {repository.owner}/{repository.slug}
               </a>
-              , open the Update SignuDoc workflow and press{" "}
-              <strong className="text-(--fg)">Run workflow</strong>. It also
-              runs by itself once a week.
+              {t(", open the Update SignuDoc workflow and press")}{" "}
+              <strong className="text-(--fg)">{t("Run workflow")}</strong>.{" "}
+              {t("It also runs by itself once a week.")}
             </li>
             <li>
-              It opens a pull request with the new version, and Vercel builds a
-              preview of it. Your own changes to the code are kept; if they
-              clash with the update, the workflow says which files.
+              {t(
+                "It opens a pull request with the new version, and Vercel builds a preview of it. Your own changes to the code are kept; if they clash with the update, the workflow says which files.",
+              )}
             </li>
             <li>
-              Merge the pull request. Vercel deploys it, and the build applies
-              any database changes the new version needs.
+              {t(
+                "Merge the pull request. Vercel deploys it, and the build applies any database changes the new version needs.",
+              )}
             </li>
           </ol>
           <a
@@ -234,52 +244,53 @@ function HowToUpdate({ status }: { status: UpdateStatus }) {
             rel="noreferrer"
             target="_blank"
           >
-            Open the update workflow
+            {t("Open the update workflow")}
           </a>
           <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-            No such workflow? Copies made before version 0.2.0 do not have it.{" "}
+            {t("No such workflow? Copies made before version 0.2.0 do not have it.")}{" "}
             <a
               className={linkClassName}
               href={repository.addWorkflowUrl}
               rel="noreferrer"
               target="_blank"
             >
-              Create the file
+              {t("Create the file")}
             </a>{" "}
-            in your repository once and paste in{" "}
+            {t("in your repository once and paste in")}{" "}
             <a
               className={linkClassName}
               href={status.workflowSourceUrl}
               rel="noreferrer"
               target="_blank"
             >
-              its contents
+              {t("its contents")}
             </a>
-            . The{" "}
+            . {t("The")}{" "}
             <a
               className={linkClassName}
               href={status.docsUrl}
               rel="noreferrer"
               target="_blank"
             >
-              update guide
+              {t("update guide")}
             </a>{" "}
-            has the details.
+            {t("has the details.")}
           </p>
         </>
       ) : (
         <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-          Bring the new release into the repository this site is built from,
-          then deploy it. The{" "}
+          {t(
+            "Bring the new release into the repository this site is built from, then deploy it. The",
+          )}{" "}
           <a
             className={linkClassName}
             href={status.docsUrl}
             rel="noreferrer"
             target="_blank"
           >
-            update guide
+            {t("update guide")}
           </a>{" "}
-          shows how, including a GitHub workflow that does it for you.
+          {t("shows how, including a GitHub workflow that does it for you.")}
         </p>
       )}
     </div>

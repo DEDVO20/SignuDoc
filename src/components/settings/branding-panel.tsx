@@ -5,6 +5,10 @@ import { useRef, useState, type CSSProperties, type ChangeEvent } from "react";
 
 import { BrandLogo } from "@/components/layout/brand";
 import {
+  useSigningLanguage,
+  useSigningMessages,
+} from "@/components/signing/signing-language-provider";
+import {
   DEFAULT_BRAND_COLOR,
   DEFAULT_BRAND_PALETTE,
   brandPaletteVariables,
@@ -12,6 +16,7 @@ import {
   normalizeBrandColor,
 } from "@/lib/brand-color";
 import { LOGO_CONTENT_TYPES, MAX_LOGO_BYTES } from "@/lib/branding";
+import { signingErrorMessage } from "@/lib/signing-messages";
 
 // The install's own logo and color, on the Organization tab in Settings.
 //
@@ -39,6 +44,8 @@ export function BrandingPanel({
   onBrandColorChange,
   onLogoChange,
 }: BrandingPanelProps) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
@@ -108,33 +115,35 @@ export function BrandingPanel({
     <div className="space-y-5 border-t border-(--border) pt-8">
       <div className="space-y-2">
         <h3 className="text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
-          Logo and color
+          {t("Logo and color")}
         </h3>
         <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-          Optional. Your logo goes in the header of this site, on the pages
-          signers see and at the top of emails. Your color is used for buttons
-          and links.
+          {t(
+            "Optional. Your logo goes in the header of this site, on the pages signers see and at the top of emails. Your color is used for buttons and links.",
+          )}
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="well space-y-4 p-4">
           <p className="text-[0.8125rem] font-semibold text-(--secondary)">
-            Logo
+            {t("Logo")}
           </p>
           <div className="flex min-h-16 items-center rounded-xl bg-(--paper) px-4 py-3">
             {logoUrl ? (
               <BrandLogo src={logoUrl} />
             ) : (
               <span className="text-sm leading-6 text-(--tertiary)">
-                No logo yet. The header shows your organization&rsquo;s name.
+                {t(
+                  "No logo yet. The header shows your organization's name.",
+                )}
               </span>
             )}
           </div>
           <div className="flex flex-wrap gap-2">
             <input
               accept={LOGO_CONTENT_TYPES.join(",")}
-              aria-label="Logo image"
+              aria-label={t("Logo image")}
               className="hidden"
               disabled={busy}
               onChange={handleFileChosen}
@@ -149,10 +158,10 @@ export function BrandingPanel({
               type="button"
             >
               {logoBusy === "uploading"
-                ? "Uploading..."
+                ? t("Uploading...")
                 : logoUrl
-                  ? "Replace logo"
-                  : "Upload a logo"}
+                  ? t("Replace logo")
+                  : t("Upload a logo")}
             </button>
             {logoUrl ? (
               <button
@@ -161,18 +170,19 @@ export function BrandingPanel({
                 onClick={() => void sendLogo(null)}
                 type="button"
               >
-                {logoBusy === "removing" ? "Removing..." : "Remove logo"}
+                {logoBusy === "removing" ? t("Removing...") : t("Remove logo")}
               </button>
             ) : null}
           </div>
           {logoError ? (
             <p className="text-xs font-semibold text-(--danger)" role="alert">
-              {logoError}
+              {signingErrorMessage(language, logoError)}
             </p>
           ) : (
             <p className="text-xs leading-5 text-(--tertiary)">
-              PNG, JPEG or WebP, up to 512 KB. A wide logo on a transparent
-              background works best. It is saved as soon as you choose it.
+              {t(
+                "PNG, JPEG or WebP, up to 512 KB. A wide logo on a transparent background works best. It is saved as soon as you choose it.",
+              )}
             </p>
           )}
         </div>
@@ -182,11 +192,11 @@ export function BrandingPanel({
             className="block text-[0.8125rem] font-semibold text-(--secondary)"
             htmlFor="brand-color"
           >
-            Brand color
+            {t("Brand color")}
           </label>
           <div className="flex flex-wrap items-center gap-2">
             <input
-              aria-label="Color picker"
+              aria-label={t("Color picker")}
               className="size-12 shrink-0 cursor-pointer rounded-xl border-[1.5px] border-(--border-strong) bg-(--paper) p-1 disabled:cursor-not-allowed"
               disabled={disabled}
               onChange={(event) => onBrandColorChange(event.target.value)}
@@ -215,7 +225,7 @@ export function BrandingPanel({
                 onClick={() => onBrandColorChange("")}
                 type="button"
               >
-                Use the default
+                {t("Use the default")}
               </button>
             ) : null}
           </div>
@@ -226,11 +236,11 @@ export function BrandingPanel({
             style={brandPaletteVariables(palette) as CSSProperties}
           >
             <span className="inline-flex min-h-9 items-center rounded-[0.75rem] bg-(--accent) px-3.5 text-[0.8125rem] font-bold text-white">
-              Button
+              {t("Button")}
             </span>
-            <span className="pill pill-accent">Status</span>
+            <span className="pill pill-accent">{t("Status")}</span>
             <span className="text-[0.8125rem] font-semibold text-(--accent-ink) underline decoration-[rgb(var(--accent-rgb)/0.35)] underline-offset-4">
-              Link
+              {t("Link")}
             </span>
           </div>
           {brandColorError ? (
@@ -239,7 +249,7 @@ export function BrandingPanel({
               id="brand-color-description"
               role="alert"
             >
-              {brandColorError}
+              {signingErrorMessage(language, brandColorError)}
             </p>
           ) : (
             <p
@@ -247,8 +257,12 @@ export function BrandingPanel({
               id="brand-color-description"
             >
               {darkened
-                ? "This color is too light for white text to be read on it, so a darker shade of it is used."
-                : "Six letters and digits, such as #1a73e8. Leave empty for the default. Saved with the button below."}
+                ? t(
+                    "This color is too light for white text to be read on it, so a darker shade of it is used.",
+                  )
+                : t(
+                    "Six letters and digits, such as #1a73e8. Leave empty for the default. Saved with the button below.",
+                  )}
             </p>
           )}
         </div>

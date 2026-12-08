@@ -3,6 +3,10 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 
 import { useBranding } from "@/components/layout/branding-provider";
+import {
+  useSigningLanguage,
+  useSigningMessages,
+} from "@/components/signing/signing-language-provider";
 import { FieldShell, ShellButton } from "@/components/shared/form-shell";
 import { PageHeader } from "@/components/shared/page-header";
 import { SessionsPanel } from "@/components/settings/sessions-panel";
@@ -22,6 +26,10 @@ import {
   PASSWORD_TOO_SHORT_MESSAGE,
 } from "@/lib/password-messages";
 import { updatePasswordSchema } from "@/lib/schemas/auth";
+import {
+  signingErrorMessage,
+  type SigningTranslator,
+} from "@/lib/signing-messages";
 
 const CLOSURE_CONFIRMATION_PHRASE = "close my account";
 const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
@@ -87,21 +95,27 @@ function trimProfileValues(values: ProfileValues): ProfileValues {
   };
 }
 
-function validateProfileValues(values: ProfileValues): ProfileErrors {
+function validateProfileValues(
+  values: ProfileValues,
+  t: SigningTranslator,
+): ProfileErrors {
   const errors: ProfileErrors = {};
 
   if (values.fullName.length === 0) {
-    errors.fullName = "Enter your full name";
+    errors.fullName = t("Enter your full name");
   }
 
   if (values.email.length === 0 || !values.email.includes("@")) {
-    errors.email = "Enter a valid email address";
+    errors.email = t("Enter a valid email address");
   }
 
   return errors;
 }
 
-function validatePasswordValues(values: PasswordValues): PasswordErrors {
+function validatePasswordValues(
+  values: PasswordValues,
+  t: SigningTranslator,
+): PasswordErrors {
   const validationResult = updatePasswordSchema.safeParse(values);
 
   if (validationResult.success) {
@@ -114,7 +128,7 @@ function validatePasswordValues(values: PasswordValues): PasswordErrors {
     const field = issue.path[0];
 
     if (field === "currentPassword") {
-      errors.currentPassword = "Enter your current password";
+      errors.currentPassword = t("Enter your current password");
     }
 
     if (field === "newPassword") {
@@ -188,6 +202,8 @@ export function SettingsShell({
     ssoProviderName: null,
   },
 }: SettingsShellProps) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const closureCopy = useClosureCopy();
   const [profileValues, setProfileValues] = useState(initialProfile);
   const [savedProfileValues, setSavedProfileValues] = useState(initialProfile);
@@ -243,7 +259,7 @@ export function SettingsShell({
     }
 
     const trimmedValues = trimProfileValues(profileValues);
-    const nextErrors = validateProfileValues(trimmedValues);
+    const nextErrors = validateProfileValues(trimmedValues, t);
 
     if (Object.keys(nextErrors).length > 0) {
       setProfileValues(trimmedValues);
@@ -285,20 +301,20 @@ export function SettingsShell({
           setProfileErrors({
             email:
               typeof fieldErrors.email === "string"
-                ? fieldErrors.email
+                ? signingErrorMessage(language, fieldErrors.email)
                 : isDuplicateEmailMessage(errorMessage)
-                  ? "This email is already registered"
+                  ? t("This email is already registered")
                   : undefined,
             fullName:
               typeof fieldErrors.fullName === "string"
-                ? fieldErrors.fullName
+                ? signingErrorMessage(language, fieldErrors.fullName)
                 : undefined,
           });
           setFeedback({
             message:
               typeof fieldErrors.email === "string" ||
               typeof fieldErrors.fullName === "string"
-                ? "Please correct the highlighted fields."
+                ? t("Please correct the highlighted fields.")
                 : errorMessage,
             tone: "error",
           });
@@ -330,9 +346,9 @@ export function SettingsShell({
 
           setProfileErrors({
             email: isDuplicateEmailMessage(errorMessage)
-              ? "This email is already registered"
+              ? t("This email is already registered")
               : isNoOpEmailChangeMessage(errorMessage)
-                ? "Enter a different email address"
+                ? t("Enter a different email address")
                 : undefined,
             fullName: undefined,
           });
@@ -344,7 +360,7 @@ export function SettingsShell({
             message:
               isDuplicateEmailMessage(errorMessage) ||
               isNoOpEmailChangeMessage(errorMessage)
-                ? "Please correct the highlighted fields."
+                ? t("Please correct the highlighted fields.")
                 : errorMessage,
             tone: "error",
           });
@@ -355,8 +371,12 @@ export function SettingsShell({
         setProfileErrors({});
         setFeedback({
           message: nameChanged
-            ? "Profile updated. If the email change can proceed, you'll receive the next steps by email."
-            : "If the email change can proceed, you'll receive the next steps by email.",
+            ? t(
+                "Profile updated. If the email change can proceed, you'll receive the next steps by email.",
+              )
+            : t(
+                "If the email change can proceed, you'll receive the next steps by email.",
+              ),
           tone: "success",
         });
         return;
@@ -365,7 +385,7 @@ export function SettingsShell({
       setProfileValues(nextSavedProfile);
       setProfileErrors({});
       setFeedback({
-        message: "Profile updated.",
+        message: t("Profile updated."),
         tone: "success",
       });
     } catch {
@@ -385,7 +405,7 @@ export function SettingsShell({
       return;
     }
 
-    const nextErrors = validatePasswordValues(passwordValues);
+    const nextErrors = validatePasswordValues(passwordValues, t);
 
     if (Object.keys(nextErrors).length > 0) {
       setPasswordErrors(nextErrors);
@@ -418,14 +438,16 @@ export function SettingsShell({
 
         setPasswordErrors({
           currentPassword: invalidCurrentPassword
-            ? "Current password is incorrect"
+            ? t("Current password is incorrect")
             : undefined,
-          newPassword: newPasswordError,
+          newPassword: newPasswordError
+            ? signingErrorMessage(language, newPasswordError)
+            : undefined,
         });
         setFeedback({
           message:
             invalidCurrentPassword || newPasswordError
-              ? "Please correct the highlighted fields."
+              ? t("Please correct the highlighted fields.")
               : errorMessage,
           tone: "error",
         });
@@ -435,7 +457,7 @@ export function SettingsShell({
       setPasswordValues(defaultPasswordValues);
       setPasswordErrors({});
       setFeedback({
-        message: "Password updated.",
+        message: t("Password updated."),
         tone: "success",
       });
     } catch {
@@ -454,7 +476,7 @@ export function SettingsShell({
     }
 
     const trimmedProfileValues = trimProfileValues(profileValues);
-    const nextErrors = validateProfileValues(trimmedProfileValues);
+    const nextErrors = validateProfileValues(trimmedProfileValues, t);
 
     if (nextErrors.email) {
       setProfileValues(trimmedProfileValues);
@@ -496,7 +518,7 @@ export function SettingsShell({
       }
 
       setFeedback({
-        message: "Password reset link sent.",
+        message: t("Password reset link sent."),
         tone: "success",
       });
     } catch {
@@ -559,8 +581,9 @@ export function SettingsShell({
       setClosureConfirmation("");
       setIsClosureDialogOpen(false);
       setFeedback({
-        message:
+        message: t(
           "We've received your request. Download any documents you want to keep within 30 days.",
+        ),
         tone: "success",
       });
     } catch {
@@ -576,8 +599,10 @@ export function SettingsShell({
   return (
     <div className="space-y-5">
       <PageHeader
-        description="Manage your sender profile, password, two-step sign-in and account lifecycle."
-        title="Settings"
+        description={t(
+          "Manage your sender profile, password, two-step sign-in and account lifecycle.",
+        )}
+        title={t("Settings")}
       />
 
       {feedback ? <SettingsFeedback feedback={feedback} /> : null}
@@ -585,14 +610,14 @@ export function SettingsShell({
       <section data-animate="enter" data-animate-delay="1">
         <div className="space-y-5">
           <div className="panel space-y-5 p-6 sm:p-8">
-            <SectionHeading title="Profile" />
+            <SectionHeading title={t("Profile")} />
 
             <form className="space-y-5" onSubmit={handleProfileSubmit}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FieldShell
                   disabled={isBusy}
                   error={profileErrors.fullName}
-                  label="Full name"
+                  label={t("Full name")}
                   name="fullName"
                   onChange={handleProfileChange("fullName")}
                   readOnly={false}
@@ -601,7 +626,7 @@ export function SettingsShell({
                 <FieldShell
                   disabled={isBusy}
                   error={profileErrors.email}
-                  label="Email"
+                  label={t("Email")}
                   name="email"
                   onChange={handleProfileChange("email")}
                   readOnly={false}
@@ -610,8 +635,9 @@ export function SettingsShell({
                 />
               </div>
               <p className="text-sm leading-6 text-(--secondary)">
-                Email changes are verified through your current inbox first,
-                then the new inbox.
+                {t(
+                  "Email changes are verified through your current inbox first, then the new inbox.",
+                )}
               </p>
 
               <ShellButton
@@ -619,21 +645,23 @@ export function SettingsShell({
                 loading={pendingAction === "profile"}
                 type="submit"
               >
-                {pendingAction === "profile" ? "Saving..." : "Save changes"}
+                {pendingAction === "profile"
+                  ? t("Saving...")
+                  : t("Save changes")}
               </ShellButton>
             </form>
           </div>
 
           <div className="panel p-6 sm:p-8">
             <div className="space-y-5">
-              <SectionHeading title="Password" />
+              <SectionHeading title={t("Password")} />
 
               <form className="space-y-5" onSubmit={handlePasswordSubmit}>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <FieldShell
                     disabled={isBusy}
                     error={passwordErrors.currentPassword}
-                    label="Current password"
+                    label={t("Current password")}
                     name="currentPassword"
                     onChange={handlePasswordChange("currentPassword")}
                     placeholder="••••••••••"
@@ -644,8 +672,8 @@ export function SettingsShell({
                   <FieldShell
                     disabled={isBusy}
                     error={passwordErrors.newPassword}
-                    helper="Must be at least 15 characters"
-                    label="New password"
+                    helper={t("Must be at least 15 characters")}
+                    label={t("New password")}
                     name="newPassword"
                     onChange={handlePasswordChange("newPassword")}
                     placeholder="•••••••••••••••"
@@ -662,8 +690,8 @@ export function SettingsShell({
                     type="submit"
                   >
                     {pendingAction === "password"
-                      ? "Updating..."
-                      : "Update password"}
+                      ? t("Updating...")
+                      : t("Update password")}
                   </ShellButton>
                   <ShellButton
                     disabled={isBusy}
@@ -672,8 +700,8 @@ export function SettingsShell({
                     variant="secondary"
                   >
                     {pendingAction === "reset"
-                      ? "Sending..."
-                      : "Email me a reset link"}
+                      ? t("Sending...")
+                      : t("Email me a reset link")}
                   </ShellButton>
                 </div>
               </form>
@@ -691,13 +719,13 @@ export function SettingsShell({
 
           <div className="panel p-6 sm:p-8">
             <div className="space-y-5">
-              <SectionHeading title="Danger zone" />
+              <SectionHeading title={t("Danger zone")} />
               <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
                 {closureCopy}
               </p>
               {closureBlockedReason ? (
                 <p className="notice notice-warning max-w-2xl" role="status">
-                  {closureBlockedReason}
+                  {signingErrorMessage(language, closureBlockedReason)}
                 </p>
               ) : (
                 <ShellButton
@@ -706,7 +734,7 @@ export function SettingsShell({
                   onClick={openClosureDialog}
                   variant="secondary"
                 >
-                  Request account closure
+                  {t("Request account closure")}
                 </ShellButton>
               )}
             </div>
@@ -741,6 +769,8 @@ function SettingsFeedback({
 }: Readonly<{
   feedback: Exclude<FeedbackMessage, null>;
 }>) {
+  const language = useSigningLanguage();
+
   return (
     <section
       className={`notice ${
@@ -748,7 +778,7 @@ function SettingsFeedback({
       }`}
       role={feedback.tone === "error" ? "alert" : "status"}
     >
-      <p>{feedback.message}</p>
+      <p>{signingErrorMessage(language, feedback.message)}</p>
     </section>
   );
 }
@@ -764,10 +794,17 @@ type AccountClosureDialogProps = {
 
 function useClosureCopy(): string {
   const { hosted, productName } = useBranding();
+  const t = useSigningMessages();
 
   return hosted
-    ? `Before closing your account, download any documents you want to keep. After closure, ${productName} keeps a 30-day export window and then deletes your stored documents, templates and envelope records. Signers keep the copies they were emailed.`
-    : `Before closing your account, download any documents you want to keep. After 30 days your drafts, unfinished envelopes and templates are deleted. Finished documents and their audit trails stay with ${productName}: they move to an administrator, because they are the organization's records.`;
+    ? t(
+        "Before closing your account, download any documents you want to keep. After closure, {product} keeps a 30-day export window and then deletes your stored documents, templates and envelope records. Signers keep the copies they were emailed.",
+        { product: productName },
+      )
+    : t(
+        "Before closing your account, download any documents you want to keep. After 30 days your drafts, unfinished envelopes and templates are deleted. Finished documents and their audit trails stay with {product}: they move to an administrator, because they are the organization's records.",
+        { product: productName },
+      );
 }
 
 function AccountClosureDialog({
@@ -778,7 +815,11 @@ function AccountClosureDialog({
   onChange,
   onConfirm,
 }: AccountClosureDialogProps) {
+  const t = useSigningMessages();
   const closureCopy = useClosureCopy();
+  const confirmationLabel = t('Type "{phrase}" to confirm:', {
+    phrase: CLOSURE_CONFIRMATION_PHRASE,
+  });
 
   return (
     <Dialog
@@ -792,7 +833,7 @@ function AccountClosureDialog({
       <DialogContent className="max-w-lg sm:p-8" showCloseButton={false}>
         <div className="space-y-5">
           <DialogHeader className="space-y-3">
-            <DialogTitle>Request account closure?</DialogTitle>
+            <DialogTitle>{t("Request account closure?")}</DialogTitle>
             <DialogDescription className="text-sm leading-6 text-(--secondary)">
               {closureCopy}
             </DialogDescription>
@@ -803,10 +844,10 @@ function AccountClosureDialog({
               className="text-[0.8125rem] font-semibold text-(--secondary)"
               htmlFor="close-account-confirmation"
             >
-              Type &quot;close my account&quot; to confirm:
+              {confirmationLabel}
             </FieldLabel>
             <Input
-              aria-label='Type "close my account" to confirm:'
+              aria-label={confirmationLabel}
               disabled={isSubmitting}
               id="close-account-confirmation"
               onChange={(event) => onChange(event.target.value)}
@@ -821,7 +862,7 @@ function AccountClosureDialog({
               onClick={onCancel}
               variant="secondary"
             >
-              Cancel
+              {t("Cancel")}
             </ShellButton>
             <ShellButton
               disabled={!isReady}
@@ -829,7 +870,7 @@ function AccountClosureDialog({
               onClick={onConfirm}
               variant="danger"
             >
-              {isSubmitting ? "Requesting..." : "Request closure"}
+              {isSubmitting ? t("Requesting...") : t("Request closure")}
             </ShellButton>
           </div>
         </div>

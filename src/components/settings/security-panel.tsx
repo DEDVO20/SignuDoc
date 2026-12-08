@@ -2,11 +2,19 @@
 
 import { useEffect, useState } from "react";
 
+import {
+  useSigningLanguage,
+  useSigningMessages,
+} from "@/components/signing/signing-language-provider";
 import type { SystemAuditEvent } from "@/lib/services/system-audit";
 import {
   SESSION_IDLE_CHOICES,
   SESSION_MAX_HOURS_CHOICES,
 } from "@/lib/session-choices";
+import {
+  signingErrorMessage,
+  type SigningTranslator,
+} from "@/lib/signing-messages";
 
 // Sign-in security and the install's own audit trail. Administrators only.
 
@@ -20,7 +28,7 @@ type AuditResponse = {
   events?: SystemAuditEvent[];
 } | null;
 
-const EVENT_LABELS: Record<SystemAuditEvent["event"], string> = {
+const EVENT_LABELS = {
   account_closure_requested: "Account closure requested",
   account_deleted: "Account deleted",
   api_key_created: "API key created",
@@ -61,18 +69,21 @@ const EVENT_LABELS: Record<SystemAuditEvent["event"], string> = {
   webhook_endpoint_changed: "Webhook endpoint changed",
   webhook_endpoint_created: "Webhook endpoint added",
   webhook_endpoint_deleted: "Webhook endpoint removed",
-};
+} as const satisfies Record<SystemAuditEvent["event"], string>;
 
-const SIGN_IN_FAILURE_REASONS: Record<string, string> = {
+const SIGN_IN_FAILURE_REASONS = {
   ACCOUNT_TEMPORARILY_LOCKED: "second step locked after wrong codes",
   EMAIL_NOT_VERIFIED: "email address not confirmed yet",
   INVALID_BACKUP_CODE: "wrong backup code",
   INVALID_CODE: "wrong authenticator code",
   INVALID_EMAIL_OR_PASSWORD: "wrong email or password",
   TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: "too many wrong codes, signed out",
-};
+} as const;
 
-function describeEvent(event: SystemAuditEvent): string {
+function describeEvent(
+  event: SystemAuditEvent,
+  t: SigningTranslator,
+): string {
   const metadata = event.metadata ?? {};
   const target =
     typeof metadata.targetName === "string"
@@ -82,9 +93,13 @@ function describeEvent(event: SystemAuditEvent): string {
   switch (event.event) {
     case "part11_mode_changed":
     case "two_factor_requirement_changed":
-      return metadata.to === true ? "Turned on" : "Turned off";
+      return metadata.to === true ? t("Turned on") : t("Turned off");
     case "role_changed":
-      return `${target ?? "Account"}: ${String(metadata.from)} to ${String(metadata.to)}`;
+      return t("{target}: {from} to {to}", {
+        from: String(metadata.from),
+        target: target ?? t("Account"),
+        to: String(metadata.to),
+      });
     case "settings_changed":
       return typeof metadata.changes === "object" && metadata.changes
         ? Object.keys(metadata.changes).join(", ")
@@ -94,20 +109,27 @@ function describeEvent(event: SystemAuditEvent): string {
     case "reauthentication_failed":
     case "signing_locked":
       return typeof metadata.failedAttempts === "number"
-        ? `${String(metadata.failedAttempts)} wrong in a row`
+        ? t("{count} wrong in a row", { count: metadata.failedAttempts })
         : "";
     case "sign_in_failed":
-      return typeof metadata.reason === "string"
-        ? (SIGN_IN_FAILURE_REASONS[metadata.reason] ?? metadata.reason)
-        : "";
+      if (typeof metadata.reason !== "string") {
+        return "";
+      }
+      return metadata.reason in SIGN_IN_FAILURE_REASONS
+        ? t(
+            SIGN_IN_FAILURE_REASONS[
+              metadata.reason as keyof typeof SIGN_IN_FAILURE_REASONS
+            ],
+          )
+        : metadata.reason;
     case "sign_in_succeeded":
       return metadata.secondStep === "backup_code"
-        ? "with a backup code"
+        ? t("with a backup code")
         : metadata.secondStep === "authenticator"
-          ? "with an authenticator code"
+          ? t("with an authenticator code")
           : "";
     case "logo_changed":
-      return metadata.action === "removed" ? "Removed" : "Replaced";
+      return metadata.action === "removed" ? t("Removed") : t("Replaced");
     case "email_domain_changed":
       return typeof metadata.domain === "string" ? metadata.domain : "";
     case "api_key_created":
@@ -116,7 +138,7 @@ function describeEvent(event: SystemAuditEvent): string {
         typeof metadata.name === "string" ? metadata.name : null,
         typeof metadata.prefix === "string" ? `${metadata.prefix}…` : null,
         metadata.reason === "role_removed"
-          ? "owner is no longer an administrator"
+          ? t("owner is no longer an administrator")
           : null,
       ]
         .filter(Boolean)
@@ -130,13 +152,17 @@ function describeEvent(event: SystemAuditEvent): string {
       return [
         typeof metadata.url === "string" ? metadata.url : null,
         Array.isArray(metadata.events)
-          ? `events: ${metadata.events.filter((type) => typeof type === "string").join(", ")}`
+          ? t("events: {events}", {
+              events: metadata.events
+                .filter((type) => typeof type === "string")
+                .join(", "),
+            })
           : null,
-        metadata.secretRotated === true ? "new signing secret" : null,
+        metadata.secretRotated === true ? t("new signing secret") : null,
         metadata.enabled === false
-          ? "turned off"
+          ? t("turned off")
           : metadata.enabled === true
-            ? "turned on"
+            ? t("turned on")
             : null,
       ]
         .filter(Boolean)
@@ -159,7 +185,7 @@ function describeEvent(event: SystemAuditEvent): string {
         typeof metadata.status === "string" ? metadata.status : null,
         typeof metadata.reason === "string" ? metadata.reason : null,
         typeof metadata.ownerEmail === "string"
-          ? `sent by ${metadata.ownerEmail}`
+          ? t("sent by {email}", { email: metadata.ownerEmail })
           : null,
       ]
         .filter(Boolean)
@@ -169,11 +195,20 @@ function describeEvent(event: SystemAuditEvent): string {
       return [
         typeof metadata.title === "string" ? `"${metadata.title}"` : null,
         typeof metadata.deleteAfter === "number"
-          ? `${event.event === "envelope_deletion_scheduled" ? "to be deleted" : "was due"} on ${new Date(metadata.deleteAfter * 1000).toISOString().slice(0, 10)}`
+          ? t(
+              event.event === "envelope_deletion_scheduled"
+                ? "to be deleted on {date}"
+                : "was due on {date}",
+              {
+                date: new Date(metadata.deleteAfter * 1000)
+                  .toISOString()
+                  .slice(0, 10),
+              },
+            )
           : null,
         typeof metadata.reason === "string" ? metadata.reason : null,
         typeof metadata.ownerEmail === "string"
-          ? `sent by ${metadata.ownerEmail}`
+          ? t("sent by {email}", { email: metadata.ownerEmail })
           : null,
       ]
         .filter(Boolean)
@@ -181,10 +216,16 @@ function describeEvent(event: SystemAuditEvent): string {
     case "envelope_file_downloaded":
       return [
         typeof metadata.file === "string"
-          ? (downloadedFileLabels[metadata.file] ?? metadata.file)
+          ? metadata.file in downloadedFileLabels
+            ? t(
+                downloadedFileLabels[
+                  metadata.file as keyof typeof downloadedFileLabels
+                ],
+              )
+            : metadata.file
           : null,
         typeof metadata.ownerEmail === "string"
-          ? `sent by ${metadata.ownerEmail}`
+          ? t("sent by {email}", { email: metadata.ownerEmail })
           : null,
       ]
         .filter(Boolean)
@@ -194,27 +235,27 @@ function describeEvent(event: SystemAuditEvent): string {
   }
 }
 
-const downloadedFileLabels: Record<string, string> = {
+const downloadedFileLabels = {
   audit_trail: "audit trail",
   evidence: "certificate",
   original: "document as sent",
   signed: "signed PDF",
-};
+} as const;
 
-function describeMinutes(minutes: number): string {
+function describeMinutes(minutes: number, t: SigningTranslator): string {
   return minutes < 60
-    ? `${String(minutes)} minutes`
+    ? t("{count} minutes", { count: minutes })
     : minutes === 60
-      ? "1 hour"
-      : `${String(minutes / 60)} hours`;
+      ? t("1 hour")
+      : t("{count} hours", { count: minutes / 60 });
 }
 
-function describeHours(hours: number): string {
+function describeHours(hours: number, t: SigningTranslator): string {
   return hours % 24 === 0
     ? hours === 24
-      ? "1 day"
-      : `${String(hours / 24)} days`
-    : `${String(hours)} hours`;
+      ? t("1 day")
+      : t("{count} days", { count: hours / 24 })
+    : t("{count} hours", { count: hours });
 }
 
 export function SecurityPanel({
@@ -226,6 +267,8 @@ export function SecurityPanel({
   initialSessionIdleMinutes: number | null;
   initialSessionMaxHours: number | null;
 }) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const [requireTwoFactor, setRequireTwoFactor] = useState(
     initialRequireTwoFactor,
   );
@@ -324,7 +367,7 @@ export function SecurityPanel({
 
       setSavedLimits(saved);
       setLimits(saved);
-      setLimitsMessage("Session limits saved.");
+      setLimitsMessage(t("Session limits saved."));
       setAuditRevision((value) => value + 1);
     } catch {
       setError(GENERIC_ERROR_MESSAGE);
@@ -341,22 +384,18 @@ export function SecurityPanel({
     <div className="space-y-5 border-t border-(--border) pt-8" id="security">
       <div className="space-y-2">
         <h3 className="text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
-          Sign-in security
+          {t("Sign-in security")}
         </h3>
         <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-          Two-step sign-in asks for a code from an authenticator app (such as
-          1Password, Google Authenticator or Microsoft Authenticator) after the
-          password. When you require it, anyone with a password who has not set
-          it up is asked to do so the next time they open the app, and can do
-          nothing else until they have. Accounts that only use single sign-on
-          are managed by their identity provider instead. Ten wrong passwords
-          for one email address stop sign-in for it for 15 minutes either way.
+          {t(
+            "Two-step sign-in asks for a code from an authenticator app (such as 1Password, Google Authenticator or Microsoft Authenticator) after the password. When you require it, anyone with a password who has not set it up is asked to do so the next time they open the app, and can do nothing else until they have. Accounts that only use single sign-on are managed by their identity provider instead. Ten wrong passwords for one email address stop sign-in for it for 15 minutes either way.",
+          )}
         </p>
       </div>
 
       {error ? (
         <div className="notice notice-danger" role="alert">
-          {error}
+          {signingErrorMessage(language, error)}
         </div>
       ) : null}
 
@@ -364,7 +403,7 @@ export function SecurityPanel({
         <span
           className={`pill ${requireTwoFactor ? "pill-success" : "pill-neutral"}`}
         >
-          {requireTwoFactor ? "Required for everyone" : "Optional"}
+          {requireTwoFactor ? t("Required for everyone") : t("Optional")}
         </span>
         <button
           className={
@@ -375,24 +414,26 @@ export function SecurityPanel({
           type="button"
         >
           {isSaving
-            ? "Saving..."
+            ? t("Saving...")
             : requireTwoFactor
-              ? "Stop requiring two-step sign-in"
-              : "Require two-step sign-in"}
+              ? t("Stop requiring two-step sign-in")
+              : t("Require two-step sign-in")}
         </button>
       </div>
 
       <div className="space-y-3">
-        <h4 className="text-[0.9375rem] font-bold text-(--fg)">Sessions</h4>
+        <h4 className="text-[0.9375rem] font-bold text-(--fg)">
+          {t("Sessions")}
+        </h4>
         <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-          How long someone stays signed in. A change applies to everyone who is
-          signed in now, from their next click. Anyone can also sign out
-          everywhere from their own Settings.
+          {t(
+            "How long someone stays signed in. A change applies to everyone who is signed in now, from their next click. Anyone can also sign out everywhere from their own Settings.",
+          )}
         </p>
         <div className="grid max-w-xl gap-4 sm:grid-cols-2">
           <label className="grid gap-1.5">
             <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-              Sign out after no use for
+              {t("Sign out after no use for")}
             </span>
             <select
               className="field-input"
@@ -409,17 +450,17 @@ export function SecurityPanel({
               }}
               value={limits.sessionIdleMinutes ?? ""}
             >
-              <option value="">Never</option>
+              <option value="">{t("Never")}</option>
               {SESSION_IDLE_CHOICES.map((minutes) => (
                 <option key={minutes} value={minutes}>
-                  {describeMinutes(minutes)}
+                  {describeMinutes(minutes, t)}
                 </option>
               ))}
             </select>
           </label>
           <label className="grid gap-1.5">
             <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-              Sign out at the latest after
+              {t("Sign out at the latest after")}
             </span>
             <select
               className="field-input"
@@ -436,11 +477,11 @@ export function SecurityPanel({
               }}
               value={limits.sessionMaxHours ?? ""}
             >
-              <option value="">7 days (the default)</option>
+              <option value="">{t("7 days (the default)")}</option>
               {SESSION_MAX_HOURS_CHOICES.filter((hours) => hours !== 168).map(
                 (hours) => (
                   <option key={hours} value={hours}>
-                    {describeHours(hours)}
+                    {describeHours(hours, t)}
                   </option>
                 ),
               )}
@@ -454,7 +495,7 @@ export function SecurityPanel({
             onClick={() => void saveLimits()}
             type="button"
           >
-            {isSaving ? "Saving..." : "Save session limits"}
+            {isSaving ? t("Saving...") : t("Save session limits")}
           </button>
           {limitsMessage ? (
             <span className="text-sm text-(--secondary)" role="status">
@@ -467,7 +508,7 @@ export function SecurityPanel({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h4 className="text-[0.9375rem] font-bold text-(--fg)">
-            Site audit trail
+            {t("Site audit trail")}
           </h4>
           <div className="flex flex-wrap gap-2">
             <button
@@ -475,23 +516,22 @@ export function SecurityPanel({
               onClick={() => setAuditRevision((value) => value + 1)}
               type="button"
             >
-              Refresh
+              {t("Refresh")}
             </button>
             <a className="btn-quiet" href="/api/admin/audit?format=csv">
-              Download as CSV
+              {t("Download as CSV")}
             </a>
           </div>
         </div>
         <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-          Sign-ins and failed sign-ins, changes to how people sign in, and
-          changes to settings, roles, the logo, identity confirmations and
-          signing locks. Each envelope has its own trail too, which its sender
-          can export from the envelope&apos;s page.
+          {t(
+            "Sign-ins and failed sign-ins, changes to how people sign in, and changes to settings, roles, the logo, identity confirmations and signing locks. Each envelope has its own trail too, which its sender can export from the envelope's page.",
+          )}
         </p>
 
         {audit?.error ? (
           <div className="notice notice-danger" role="alert">
-            {audit.error}
+            {signingErrorMessage(language, audit.error)}
           </div>
         ) : null}
 
@@ -501,23 +541,32 @@ export function SecurityPanel({
             role="status"
           >
             {audit.chain.ok
-              ? `Hash chain intact across ${String(audit.chain.events)} events.`
-              : `The hash chain is broken at event ${String(audit.chain.brokenAtSequence)}: a row was changed or removed.`}
+              ? t("Hash chain intact across {count} events.", {
+                  count: audit.chain.events,
+                })
+              : t(
+                  "The hash chain is broken at event {seq}: a row was changed or removed.",
+                  { seq: audit.chain.brokenAtSequence },
+                )}
           </p>
         ) : null}
 
         {audit?.events ? (
           audit.events.length === 0 ? (
-            <p className="text-sm text-(--secondary)">Nothing recorded yet.</p>
+            <p className="text-sm text-(--secondary)">
+              {t("Nothing recorded yet.")}
+            </p>
           ) : (
-            <ul aria-label="Site audit trail" className="space-y-2">
+            <ul aria-label={t("Site audit trail")} className="space-y-2">
               {audit.events.map((event) => (
                 <li className="well p-3 text-sm" key={event.id}>
                   <p className="font-semibold text-(--fg)">
-                    {EVENT_LABELS[event.event] ?? event.event}
+                    {event.event in EVENT_LABELS
+                      ? t(EVENT_LABELS[event.event])
+                      : event.event}
                     <span className="font-normal text-(--secondary)">
                       {" "}
-                      {describeEvent(event)}
+                      {describeEvent(event, t)}
                     </span>
                   </p>
                   <p className="text-xs text-(--tertiary)">

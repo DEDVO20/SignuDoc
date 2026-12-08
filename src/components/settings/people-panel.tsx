@@ -2,6 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import {
+  useSigningLanguage,
+  useSigningMessages,
+} from "@/components/signing/signing-language-provider";
+import { signingErrorMessage } from "@/lib/signing-messages";
 import type { PeopleList, Person, PersonRole } from "@/lib/people";
 
 // Who has an account on this install, and which of them are administrators.
@@ -40,6 +45,9 @@ function readPeopleList(payload: PeopleResponse): PeopleList | null {
 }
 
 export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
+
   function showsPart11(person: Person) {
     return (
       part11Mode ||
@@ -259,37 +267,34 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
     <div className="space-y-5 border-t border-(--border) pt-8">
       <div className="space-y-2">
         <h3 className="text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
-          People
+          {t("People")}
         </h3>
         <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-          Everyone with an account here. Administrators can change these
-          settings, answer signer data requests and receive the finished
-          documents of accounts that are closed. When someone stops being an
-          administrator, the documents they received that way move to an
-          administrator who stays. Keep at least two, so that one person leaving
-          does not lock everyone out.
+          {t(
+            "Everyone with an account here. Administrators can change these settings, answer signer data requests and receive the finished documents of accounts that are closed. When someone stops being an administrator, the documents they received that way move to an administrator who stays. Keep at least two, so that one person leaving does not lock everyone out.",
+          )}
         </p>
       </div>
 
       {error ? (
         <div className="notice notice-danger" role="alert">
-          {error}
+          {signingErrorMessage(language, error)}
         </div>
       ) : null}
 
       {people === null && !error ? (
-        <p className="text-sm text-(--secondary)">Loading people...</p>
+        <p className="text-sm text-(--secondary)">{t("Loading people...")}</p>
       ) : null}
 
       {canSearch ? (
         <label className="grid max-w-sm gap-1.5">
           <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-            Find a person
+            {t("Find a person")}
           </span>
           <input
             className="field-input"
             onChange={(event) => setFilter(event.target.value)}
-            placeholder="Name or email"
+            placeholder={t("Name or email")}
             type="search"
             value={filter}
           />
@@ -297,7 +302,7 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
       ) : null}
 
       {people ? (
-        <ul aria-label="People" className="space-y-3">
+        <ul aria-label={t("People")} className="space-y-3">
           {people.map((person) => {
             const isAdmin = person.role === "admin";
             const isYou = person.id === you;
@@ -324,18 +329,18 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
                     <span
                       className={`pill ${isAdmin ? "pill-accent" : "pill-neutral"}`}
                     >
-                      {isAdmin ? "Administrator" : "Member"}
+                      {isAdmin ? t("Administrator") : t("Member")}
                     </span>
                     {isYou ? (
-                      <span className="pill pill-neutral">You</span>
+                      <span className="pill pill-neutral">{t("You")}</span>
                     ) : null}
                     {!person.emailVerified ? (
                       <span className="pill pill-warning">
-                        Email not confirmed
+                        {t("Email not confirmed")}
                       </span>
                     ) : null}
                     {person.closing ? (
-                      <span className="pill pill-warning">Closing</span>
+                      <span className="pill pill-warning">{t("Closing")}</span>
                     ) : null}
                     {showsPart11(person) ? (
                       person.identityVerifiedAt !== null ? (
@@ -343,19 +348,23 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
                           className="pill pill-success"
                           title={person.identityVerificationNote ?? undefined}
                         >
-                          Identity confirmed
+                          {t("Identity confirmed")}
                         </span>
                       ) : (
                         <span className="pill pill-neutral">
-                          Identity not confirmed
+                          {t("Identity not confirmed")}
                         </span>
                       )
                     ) : null}
                     {person.signingLockedAt !== null ? (
-                      <span className="pill pill-danger">Signing locked</span>
+                      <span className="pill pill-danger">
+                        {t("Signing locked")}
+                      </span>
                     ) : null}
                     {person.twoFactorEnabled ? (
-                      <span className="pill pill-success">Two-step on</span>
+                      <span className="pill pill-success">
+                        {t("Two-step on")}
+                      </span>
                     ) : null}
                   </div>
                   {person.twoFactorEnabled && !isYou ? (
@@ -363,8 +372,9 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
                       {resettingId === person.id ? (
                         <>
                           <span className="text-sm text-(--secondary)">
-                            Turn off their two-step sign-in and sign them out
-                            everywhere?
+                            {t(
+                              "Turn off their two-step sign-in and sign them out everywhere?",
+                            )}
                           </span>
                           <button
                             className="btn-quiet btn-quiet-danger"
@@ -372,7 +382,9 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
                             onClick={() => void resetTwoFactorFor(person)}
                             type="button"
                           >
-                            {pendingId === person.id ? "Resetting..." : "Reset"}
+                            {pendingId === person.id
+                              ? t("Resetting...")
+                              : t("Reset")}
                           </button>
                           <button
                             className="btn-quiet"
@@ -380,19 +392,23 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
                             onClick={() => setResettingId(null)}
                             type="button"
                           >
-                            Cancel
+                            {t("Cancel")}
                           </button>
                         </>
                       ) : (
                         <button
-                          aria-label={`Reset two-step sign-in for ${person.name}`}
+                          aria-label={t("Reset two-step sign-in for {name}", {
+                            name: person.name,
+                          })}
                           className="btn-quiet"
                           disabled={pendingId !== null}
                           onClick={() => setResettingId(person.id)}
-                          title="For someone who lost their phone and their backup codes."
+                          title={t(
+                            "For someone who lost their phone and their backup codes.",
+                          )}
                           type="button"
                         >
-                          Reset two-step sign-in
+                          {t("Reset two-step sign-in")}
                         </button>
                       )}
                     </div>
@@ -405,7 +421,9 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
                       {person.identityVerifiedAt === null ? (
                         part11Mode || person.hasOpenPart11Signing ? (
                           <button
-                            aria-label={`Confirm ${person.name}'s identity`}
+                            aria-label={t("Confirm {name}'s identity", {
+                              name: person.name,
+                            })}
                             className="btn-quiet"
                             disabled={
                               pendingId !== null ||
@@ -418,29 +436,33 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
                             }}
                             type="button"
                           >
-                            Confirm identity
+                            {t("Confirm identity")}
                           </button>
                         ) : null
                       ) : (
                         <button
-                          aria-label={`Take back ${person.name}'s identity confirmation`}
+                          aria-label={t("Take back {name}'s identity confirmation", {
+                            name: person.name,
+                          })}
                           className="btn-quiet btn-quiet-danger"
                           disabled={pendingId !== null}
                           onClick={() => void changePart11(person, "revoke")}
                           type="button"
                         >
-                          Take back confirmation
+                          {t("Take back confirmation")}
                         </button>
                       )}
                       {person.signingLockedAt !== null ? (
                         <button
-                          aria-label={`Unlock signing for ${person.name}`}
+                          aria-label={t("Unlock signing for {name}", {
+                            name: person.name,
+                          })}
                           className="btn-quiet"
                           disabled={pendingId !== null}
                           onClick={() => void changePart11(person, "unlock")}
                           type="button"
                         >
-                          Unlock signing
+                          {t("Unlock signing")}
                         </button>
                       ) : null}
                     </div>
@@ -449,7 +471,7 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
                     <div className="grid max-w-md gap-2 pt-2">
                       <label className="grid gap-1.5">
                         <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                          How did you check who this is?
+                          {t("How did you check who this is?")}
                         </span>
                         <input
                           className="field-input"
@@ -457,7 +479,9 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
                           onChange={(event) =>
                             setVerificationNote(event.target.value)
                           }
-                          placeholder="For example: passport seen in person, HR record 4417"
+                          placeholder={t(
+                            "For example: passport seen in person, HR record 4417",
+                          )}
                           value={verificationNote}
                         />
                       </label>
@@ -471,7 +495,7 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
                           onClick={() => void changePart11(person, "verify")}
                           type="button"
                         >
-                          {pendingId === person.id ? "Saving..." : "Save"}
+                          {pendingId === person.id ? t("Saving...") : t("Save")}
                         </button>
                         <button
                           className="btn-quiet"
@@ -479,7 +503,7 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
                           onClick={() => setVerifyingId(null)}
                           type="button"
                         >
-                          Cancel
+                          {t("Cancel")}
                         </button>
                       </div>
                     </div>
@@ -488,26 +512,32 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
 
                 {isAdmin ? (
                   <button
-                    aria-label={`Remove ${person.name} as administrator`}
+                    aria-label={t("Remove {name} as administrator", {
+                      name: person.name,
+                    })}
                     className="btn-quiet btn-quiet-danger shrink-0"
                     disabled={pendingId !== null || isLastAdmin}
                     onClick={() => void changeRole(person, "user")}
                     title={
                       isLastAdmin
                         ? administratorCount <= 1
-                          ? "There has to be at least one administrator."
-                          : "There has to be at least one administrator whose account is staying. Make someone else an administrator first."
+                          ? t("There has to be at least one administrator.")
+                          : t(
+                              "There has to be at least one administrator whose account is staying. Make someone else an administrator first.",
+                            )
                         : undefined
                     }
                     type="button"
                   >
                     {pendingId === person.id
-                      ? "Saving..."
-                      : "Remove as administrator"}
+                      ? t("Saving...")
+                      : t("Remove as administrator")}
                   </button>
                 ) : (
                   <button
-                    aria-label={`Make ${person.name} an administrator`}
+                    aria-label={t("Make {name} an administrator", {
+                      name: person.name,
+                    })}
                     className="btn-quiet shrink-0"
                     disabled={
                       pendingId !== null ||
@@ -518,8 +548,8 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
                     type="button"
                   >
                     {pendingId === person.id
-                      ? "Saving..."
-                      : "Make administrator"}
+                      ? t("Saving...")
+                      : t("Make administrator")}
                   </button>
                 )}
               </li>
@@ -529,13 +559,17 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
       ) : null}
 
       {people && people.length === 0 ? (
-        <p className="text-sm text-(--secondary)">Nobody matches that.</p>
+        <p className="text-sm text-(--secondary)">
+          {t("Nobody matches that.")}
+        </p>
       ) : null}
 
       {list && list.total > list.people.length ? (
         <p className="text-sm text-(--secondary)">
-          Showing the first {list.people.length} of {list.total}. Type part of a
-          name or an email address above to find the others.
+          {t(
+            "Showing the first {shown} of {total}. Type part of a name or an email address above to find the others.",
+            { shown: list.people.length, total: list.total },
+          )}
         </p>
       ) : null}
     </div>

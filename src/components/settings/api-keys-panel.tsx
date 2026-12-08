@@ -2,6 +2,11 @@
 
 import { useEffect, useState } from "react";
 
+import {
+  useSigningLanguage,
+  useSigningMessages,
+} from "@/components/signing/signing-language-provider";
+import { signingErrorMessage } from "@/lib/signing-messages";
 import type { ApiKeySummary } from "@/lib/api-keys";
 
 // API keys for the public API (/api/v1). Administrators only. A new key is
@@ -11,16 +16,14 @@ const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
 const API_DOCS_URL =
   "https://github.com/NYLLON-SOFTWARE/SignuDoc/blob/main/docs/api.md";
 
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
-
-function formatDate(seconds: number | null) {
+function formatDate(seconds: number | null, language: "en" | "es") {
   return seconds === null
     ? null
-    : dateFormatter.format(new Date(seconds * 1000));
+    : new Intl.DateTimeFormat(language === "es" ? "es" : "en-US", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }).format(new Date(seconds * 1000));
 }
 
 // The same checks the server makes when a key is used, so that a key the
@@ -28,21 +31,35 @@ function formatDate(seconds: number | null) {
 // used, or one stopped only by its owner's closing account, can be revoked.
 function keyState(key: ApiKeySummary, now: number) {
   if (key.revokedAt !== null) {
-    return { label: "Revoked", revocable: false, tone: "pill-neutral" };
+    return {
+      label: "Revoked" as const,
+      revocable: false,
+      tone: "pill-neutral",
+    };
   }
 
   if (key.expiresAt !== null && key.expiresAt <= now) {
-    return { label: "Expired", revocable: false, tone: "pill-warning" };
+    return {
+      label: "Expired" as const,
+      revocable: false,
+      tone: "pill-warning",
+    };
   }
 
   if (key.ownerClosing) {
-    return { label: "Stopped", revocable: true, tone: "pill-warning" };
+    return {
+      label: "Stopped" as const,
+      revocable: true,
+      tone: "pill-warning",
+    };
   }
 
-  return { label: "Active", revocable: true, tone: "pill-success" };
+  return { label: "Active" as const, revocable: true, tone: "pill-success" };
 }
 
 export function ApiKeysPanel() {
+  const language = useSigningLanguage();
+  const t = useSigningMessages();
   const [keys, setKeys] = useState<ApiKeySummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Why the list did not load, kept apart from the errors of a change so
@@ -206,29 +223,28 @@ export function ApiKeysPanel() {
     <div className="space-y-5 border-t border-(--border) pt-8">
       <div className="space-y-2">
         <h3 className="text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
-          API keys
+          {t("API keys")}
         </h3>
         <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-          Let another app create and send envelopes through the{" "}
+          {t("Let another app create and send envelopes through the")}{" "}
           <a
             className="font-semibold text-(--accent) underline-offset-4 hover:underline"
             href={API_DOCS_URL}
             rel="noreferrer"
             target="_blank"
           >
-            SignuDoc API
+            {t("SignuDoc API")}
           </a>
-          . A key acts as the administrator who made it: what it sends shows in
-          their documents. Keys skip two-step sign-in, so keep them in the
-          app&apos;s secret settings, never in a browser, and revoke one as soon
-          as it may have leaked.
+          {t(
+            ". A key acts as the administrator who made it: what it sends shows in their documents. Keys skip two-step sign-in, so keep them in the app's secret settings, never in a browser, and revoke one as soon as it may have leaked.",
+          )}
         </p>
       </div>
 
       <div className="grid max-w-xl gap-4 sm:grid-cols-3">
         <label className="grid gap-1.5 sm:col-span-3">
           <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-            Name
+            {t("Name")}
           </span>
           <input
             autoComplete="off"
@@ -237,13 +253,13 @@ export function ApiKeysPanel() {
             maxLength={80}
             name="api-key-name"
             onChange={(event) => setName(event.target.value)}
-            placeholder="For example: Billing app"
+            placeholder={t("For example: Billing app")}
             value={name}
           />
         </label>
         <label className="grid gap-1.5">
           <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-            Access
+            {t("Access")}
           </span>
           <select
             className="field-input"
@@ -254,13 +270,13 @@ export function ApiKeysPanel() {
             }
             value={scope}
           >
-            <option value="write">Read and write</option>
-            <option value="read">Read only</option>
+            <option value="write">{t("Read and write")}</option>
+            <option value="read">{t("Read only")}</option>
           </select>
         </label>
         <label className="grid gap-1.5">
           <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-            Expires
+            {t("Expires")}
           </span>
           <select
             className="field-input"
@@ -269,10 +285,10 @@ export function ApiKeysPanel() {
             onChange={(event) => setExpiry(event.target.value)}
             value={expiry}
           >
-            <option value="30">In 30 days</option>
-            <option value="90">In 90 days</option>
-            <option value="365">In a year</option>
-            <option value="never">Never</option>
+            <option value="30">{t("In 30 days")}</option>
+            <option value="90">{t("In 90 days")}</option>
+            <option value="365">{t("In a year")}</option>
+            <option value="never">{t("Never")}</option>
           </select>
         </label>
         <div className="flex items-end">
@@ -282,7 +298,7 @@ export function ApiKeysPanel() {
             onClick={() => void createKey()}
             type="button"
           >
-            {isCreating ? "Creating..." : "Create key"}
+            {isCreating ? t("Creating...") : t("Create key")}
           </button>
         </div>
       </div>
@@ -294,7 +310,9 @@ export function ApiKeysPanel() {
           role="status"
         >
           <p className="text-sm font-semibold text-(--fg)">
-            Copy the key for {newKey.name} now. It is not shown again.
+            {t("Copy the key for {name} now. It is not shown again.", {
+              name: newKey.name,
+            })}
           </p>
           <code className="block overflow-x-auto rounded-lg border border-(--border) bg-(--paper) px-3 py-2 font-mono text-sm break-all text-(--fg)">
             {newKey.key}
@@ -305,14 +323,14 @@ export function ApiKeysPanel() {
               onClick={() => void copyKey()}
               type="button"
             >
-              {copied ? "Copied" : "Copy"}
+              {copied ? t("Copied") : t("Copy")}
             </button>
             <button
               className="btn-quiet"
               onClick={() => setNewKey(null)}
               type="button"
             >
-              Done
+              {t("Done")}
             </button>
           </div>
         </div>
@@ -320,7 +338,7 @@ export function ApiKeysPanel() {
 
       {error ? (
         <p className="notice notice-danger max-w-2xl" role="alert">
-          {error}
+          {signingErrorMessage(language, error)}
         </p>
       ) : null}
 
@@ -331,27 +349,31 @@ export function ApiKeysPanel() {
         >
           <span>
             {keys === null
-              ? `The keys could not be loaded. ${listError}`
-              : `The list may be out of date. ${listError}`}
+              ? t("The keys could not be loaded. {error}", {
+                  error: signingErrorMessage(language, listError),
+                })
+              : t("The list may be out of date. {error}", {
+                  error: signingErrorMessage(language, listError),
+                })}
           </span>
           <button
             className="btn-quiet"
             onClick={() => setRevision((value) => value + 1)}
             type="button"
           >
-            Try again
+            {t("Try again")}
           </button>
         </div>
       ) : null}
 
       {keys === null ? null : keys.length === 0 ? (
-        <p className="text-sm text-(--secondary)">No keys yet.</p>
+        <p className="text-sm text-(--secondary)">{t("No keys yet.")}</p>
       ) : (
-        <ul aria-label="API keys" className="grid max-w-2xl gap-3">
+        <ul aria-label={t("API keys")} className="grid max-w-2xl gap-3">
           {keys.map((key) => {
             const state = keyState(key, now);
-            const lastUsed = formatDate(key.lastUsedAt);
-            const expires = formatDate(key.expiresAt);
+            const lastUsed = formatDate(key.lastUsedAt, language);
+            const expires = formatDate(key.expiresAt, language);
 
             return (
               <li className="well grid gap-2 p-4" key={key.id}>
@@ -359,25 +381,34 @@ export function ApiKeysPanel() {
                   <p className="text-[0.9375rem] font-bold text-(--fg)">
                     {key.name}
                   </p>
-                  <span className={`pill ${state.tone}`}>{state.label}</span>
+                  <span className={`pill ${state.tone}`}>{t(state.label)}</span>
                   <span className="pill pill-neutral">
-                    {key.scope === "write" ? "Read and write" : "Read only"}
+                    {key.scope === "write"
+                      ? t("Read and write")
+                      : t("Read only")}
                   </span>
                 </div>
                 <p className="font-mono text-sm text-(--secondary)">
                   {key.prefix}…
                 </p>
                 <p className="text-sm text-(--secondary)">
-                  Made by {key.ownerName} on {formatDate(key.createdAt)}.{" "}
-                  {lastUsed ? `Last used ${lastUsed}.` : "Not used yet."}
+                  {t("Made by {owner} on {date}.", {
+                    owner: key.ownerName,
+                    date: formatDate(key.createdAt, language) ?? "",
+                  })}{" "}
+                  {lastUsed
+                    ? t("Last used {date}.", { date: lastUsed })
+                    : t("Not used yet.")}
                   {key.revokedAt === null && expires
-                    ? ` Expires ${expires}.`
+                    ? ` ${t("Expires {date}.", { date: expires })}`
                     : ""}
                 </p>
                 {state.label === "Stopped" ? (
                   <p className="text-sm text-(--secondary)">
-                    {key.ownerName} is closing their account, so apps using this
-                    key are turned away. It is deleted with the account.
+                    {t(
+                      "{owner} is closing their account, so apps using this key are turned away. It is deleted with the account.",
+                      { owner: key.ownerName },
+                    )}
                   </p>
                 ) : null}
                 {state.revocable ? (
@@ -386,8 +417,10 @@ export function ApiKeysPanel() {
                       <>
                         <span className="text-sm text-(--secondary)">
                           {state.label === "Stopped"
-                            ? "Revoke this key? It can never be used again."
-                            : "Revoke this key? Apps using it stop working at once."}
+                            ? t("Revoke this key? It can never be used again.")
+                            : t(
+                                "Revoke this key? Apps using it stop working at once.",
+                              )}
                         </span>
                         <button
                           className="btn-quiet btn-quiet-danger"
@@ -395,7 +428,9 @@ export function ApiKeysPanel() {
                           onClick={() => void revokeKey(key)}
                           type="button"
                         >
-                          {pendingId === key.id ? "Revoking..." : "Revoke"}
+                          {pendingId === key.id
+                            ? t("Revoking...")
+                            : t("Revoke")}
                         </button>
                         <button
                           className="btn-quiet"
@@ -403,18 +438,18 @@ export function ApiKeysPanel() {
                           onClick={() => setRevokingId(null)}
                           type="button"
                         >
-                          Cancel
+                          {t("Cancel")}
                         </button>
                       </>
                     ) : (
                       <button
-                        aria-label={`Revoke ${key.name}`}
+                        aria-label={t("Revoke {name}", { name: key.name })}
                         className="btn-quiet btn-quiet-danger"
                         disabled={pendingId !== null}
                         onClick={() => setRevokingId(key.id)}
                         type="button"
                       >
-                        Revoke
+                        {t("Revoke")}
                       </button>
                     )}
                   </div>

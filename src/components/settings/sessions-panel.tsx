@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 
+import { useSigningMessages } from "@/components/signing/signing-language-provider";
 import { ShellButton } from "@/components/shared/form-shell";
 
 // Ends every session this account has, on every device, this one included.
 export function SessionsPanel() {
+  const t = useSigningMessages();
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,13 +23,13 @@ export function SessionsPanel() {
       });
 
       if (!response.ok) {
-        setError("Something went wrong. Please try again.");
+        setError(t("Something went wrong. Please try again."));
         return;
       }
 
       window.location.assign("/login");
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError(t("Something went wrong. Please try again."));
     } finally {
       setIsBusy(false);
     }
@@ -37,12 +39,12 @@ export function SessionsPanel() {
     <div className="panel p-6 sm:p-8">
       <div className="space-y-5">
         <h2 className="text-xl font-extrabold tracking-[-0.02em] text-(--fg)">
-          Signed-in devices
+          {t("Signed-in devices")}
         </h2>
         <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-          If you signed in on a computer that is not yours, or lost a device,
-          sign out everywhere. Every browser signed in to your account,
-          including this one, has to sign in again.
+          {t(
+            "If you signed in on a computer that is not yours, or lost a device, sign out everywhere. Every browser signed in to your account, including this one, has to sign in again.",
+          )}
         </p>
         {error ? (
           <p className="notice notice-danger" role="alert">
@@ -55,7 +57,7 @@ export function SessionsPanel() {
           onClick={() => void signOutEverywhere()}
           variant="secondary"
         >
-          {isBusy ? "Signing out..." : "Sign out everywhere"}
+          {isBusy ? t("Signing out...") : t("Sign out everywhere")}
         </ShellButton>
       </div>
     </div>
