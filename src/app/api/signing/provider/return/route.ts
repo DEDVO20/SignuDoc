@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { getAuthSessionFromHeaders } from "@/lib/auth/server";
 import { getSignerLanguage } from "@/lib/signer-language";
 import { signingMessage } from "@/lib/signing-messages";
 import { getDb } from "@/lib/db/connection";
@@ -72,6 +73,10 @@ export async function GET(request: Request) {
   }
 
   const cookieHeader = request.headers.get("cookie");
+  // Only for keeping a signature: signing itself never needs an account.
+  const signedIn = await getAuthSessionFromHeaders(request.headers).catch(
+    () => null,
+  );
 
   try {
     const next = await resumeProviderSigning(state, url.searchParams, {
@@ -80,6 +85,7 @@ export async function GET(request: Request) {
         ipAddress: getClientIpAddress(request.headers),
         userAgent: getRequestUserAgent(request.headers),
       },
+      signedInAccount: signedIn?.user ?? null,
       verifiedMethodsFor: (token) =>
         verifiedMethodsFromCookies(token, (name) =>
           readCookie(cookieHeader, name),

@@ -1762,6 +1762,23 @@ const spanish = {
   "Unable to start an envelope from this template.": "No se pudo iniciar un sobre a partir de esta plantilla.",
   "Direct uploads are not available on this install.": "Las cargas directas no están disponibles en esta instalación.",
   "Unable to start the upload.": "No se pudo iniciar la carga.",
+  "Set by the EMAIL_FROM (or RESEND_FROM_EMAIL) environment variable.": "Definida por la variable de entorno EMAIL_FROM (o RESEND_FROM_EMAIL).",
+  "EMAIL_DRIVER=smtp is set, but the following settings are missing: {settings}. Sign-up confirmations and signing invitations cannot be sent.": "EMAIL_DRIVER=smtp está configurado, pero faltan estos ajustes: {settings}. No se pueden enviar confirmaciones de registro ni invitaciones de firma.",
+  "Set {settings} where this site runs. If the server requires a login, also set SMTP_USERNAME and SMTP_PASSWORD. Use EMAIL_FROM for the sender the server accepts.": "Configure {settings} donde se ejecuta este sitio. Si el servidor requiere autenticación, configure también SMTP_USERNAME y SMTP_PASSWORD. Use EMAIL_FROM para indicar el remitente que acepta el servidor.",
+  "SMTP is not set up yet": "SMTP aún no está configurado",
+  "Emails are sent from {sender} through the SMTP server {host}. The server decides which senders it accepts, so the domain must be verified there.": "El correo se envía desde {sender} a través del servidor SMTP {host}. El servidor determina qué remitentes acepta, así que verifique allí el dominio.",
+  "A test email from this sender got through this server.": "El servidor entregó un correo de prueba de este remitente.",
+  "No test email has got through this server with this sender and login yet. Send yourself one. If it arrives, email is working.": "Aún no hay una entrega de prueba con este servidor, remitente y credenciales. Envíese un correo de prueba para confirmar la entrega.",
+  "Check that email gets through": "Verifique la entrega de correo",
+  "Upload image": "Cargar imagen",
+  "Your saved signature": "Su firma guardada",
+  "Uploaded signature": "Firma cargada",
+  "Choose a signature image": "Seleccione una imagen de su firma",
+  "Kept from your last signature for this email address.": "Guardada la última vez que firmó con este correo electrónico.",
+  "A photo or scan of your signature, dark ink on light paper": "Una foto o un escaneo de su firma, con tinta oscura sobre papel claro",
+  "Save this signature to my account": "Guardar esta firma en mi cuenta",
+  "Too many boxes are ticked in a checkbox group marked in red.": "Hay demasiadas casillas seleccionadas en un grupo marcado en rojo.",
+  "Checkboxes": "Casillas de verificación"
 } as const;
 
 type SigningMessage = keyof typeof spanish;

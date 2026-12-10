@@ -6,6 +6,7 @@ import { getRequestLanguage } from "@/lib/request-language";
 import { signingMessage } from "@/lib/signing-messages";
 
 import "./globals.css";
+import { notoSansThai } from "./fonts";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   display: "swap",
@@ -38,7 +39,9 @@ export default async function RootLayout({
 
   return (
     <html lang={language}>
-      <body className={`${plusJakartaSans.variable} antialiased`}>
+      <body
+        className={`${plusJakartaSans.variable} ${notoSansThai.variable} antialiased`}
+      >
         <TooltipProvider>{children}</TooltipProvider>
       </body>
     </html>

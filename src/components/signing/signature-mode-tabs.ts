@@ -8,7 +8,7 @@ import {
 } from "react";
 import { Tabs as TabsPrimitive } from "radix-ui";
 
-export type SignatureMode = "drawn" | "typed";
+export type SignatureMode = "drawn" | "saved" | "typed" | "uploaded";
 
 export type SignatureModeTabsPrimitives = {
   Content: ComponentType<ComponentProps<typeof TabsPrimitive.Content>>;
@@ -19,11 +19,14 @@ export type SignatureModeTabsPrimitives = {
 
 export type SignatureModeTabsProps = {
   drawnPanel: ReactNode;
-  labels?: { draw: string; type: string };
+  labels?: { draw: string; type: string; upload?: string; saved?: string };
   mode: SignatureMode;
   onModeChange: (mode: SignatureMode) => void;
   primitives?: SignatureModeTabsPrimitives;
+  // The Upload and Saved tabs are shown only when their panel is given.
+  savedPanel?: ReactNode;
   typedPanel: ReactNode;
+  uploadedPanel?: ReactNode;
 };
 
 const defaultPrimitives: SignatureModeTabsPrimitives = {
@@ -36,21 +39,65 @@ const defaultPrimitives: SignatureModeTabsPrimitives = {
 const triggerClassName =
   "segmented-item h-auto min-h-10 flex-1 data-active:bg-white data-active:text-(--fg) data-active:shadow-[0_1px_3px_rgba(28,29,43,0.12)] after:hidden";
 
+type Panel = {
+  className: string;
+  label: string;
+  node: ReactNode;
+  value: SignatureMode;
+};
+
 export function SignatureModeTabs({
   drawnPanel,
   labels = { draw: "Draw", type: "Type" },
   mode,
   onModeChange,
   primitives = defaultPrimitives,
+  savedPanel,
   typedPanel,
+  uploadedPanel,
 }: SignatureModeTabsProps) {
+  const panels: Panel[] = [
+    {
+      className: "min-w-0 space-y-4",
+      label: labels.type,
+      node: typedPanel,
+      value: "typed",
+    },
+    {
+      className: "well min-w-0 p-3",
+      label: labels.draw,
+      node: drawnPanel,
+      value: "drawn",
+    },
+  ];
+
+  if (uploadedPanel !== undefined) {
+    panels.push({
+      className: "well min-w-0 space-y-3 p-3",
+      label: labels.upload ?? "Upload",
+      node: uploadedPanel,
+      value: "uploaded",
+    });
+  }
+
+  if (savedPanel !== undefined) {
+    panels.push({
+      className: "well min-w-0 space-y-3 p-3",
+      label: labels.saved ?? "Saved",
+      node: savedPanel,
+      value: "saved",
+    });
+  }
+
   return createElement(
     primitives.Root,
     {
       className: "min-w-0 gap-5",
       onValueChange: (value: string) => {
-        if (value === "typed" || value === "drawn") {
-          onModeChange(value);
+        const panel = panels.find((candidate) => candidate.value === value);
+
+        if (panel) {
+          onModeChange(panel.value);
         }
       },
       value: mode,
@@ -61,43 +108,32 @@ export function SignatureModeTabs({
         className:
           "segmented flex h-auto w-full p-1 group-data-horizontal/tabs:h-auto",
       },
-      createElement(
-        primitives.Trigger,
-        { className: triggerClassName, value: "typed" },
-        labels.type,
-      ),
-      createElement(
-        primitives.Trigger,
-        { className: triggerClassName, value: "drawn" },
-        labels.draw,
+      ...panels.map((panel) =>
+        createElement(
+          primitives.Trigger,
+          { className: triggerClassName, key: panel.value, value: panel.value },
+          panel.label,
+        ),
       ),
     ),
-    // Both tabpanels stay mounted in the DOM so every tab's aria-controls
-    // target always resolves. The inactive panel is hidden and its contents
+    // Every tabpanel stays mounted in the DOM so every tab's aria-controls
+    // target always resolves. An inactive panel is hidden and its contents
     // unmount so the drawing canvas re-seeds cleanly when revisited, and
     // omitting tabindex lets Tab move straight into the active panel's
     // focusable control.
-    createElement(
-      primitives.Content,
-      {
-        className: "min-w-0 space-y-4",
-        forceMount: true,
-        hidden: mode !== "typed",
-        tabIndex: undefined,
-        value: "typed",
-      },
-      mode === "typed" ? typedPanel : null,
-    ),
-    createElement(
-      primitives.Content,
-      {
-        className: "well min-w-0 p-3",
-        forceMount: true,
-        hidden: mode !== "drawn",
-        tabIndex: undefined,
-        value: "drawn",
-      },
-      mode === "drawn" ? drawnPanel : null,
+    ...panels.map((panel) =>
+      createElement(
+        primitives.Content,
+        {
+          className: panel.className,
+          forceMount: true,
+          hidden: mode !== panel.value,
+          key: panel.value,
+          tabIndex: undefined,
+          value: panel.value,
+        },
+        mode === panel.value ? panel.node : null,
+      ),
     ),
   );
 }
