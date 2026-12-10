@@ -1945,7 +1945,7 @@ async function readSignerDisclosure(
   const customDisclosure = normalizeCustomDisclosure(
     settings.consentDisclosure,
   );
-  const language = customDisclosure === null ? getSignerLanguage() : "en";
+  const language = getSignerLanguage();
 
   const sections = buildDisclosureSections(
     {
