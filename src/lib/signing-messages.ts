@@ -1778,7 +1778,18 @@ const spanish = {
   "A photo or scan of your signature, dark ink on light paper": "Una foto o un escaneo de su firma, con tinta oscura sobre papel claro",
   "Save this signature to my account": "Guardar esta firma en mi cuenta",
   "Too many boxes are ticked in a checkbox group marked in red.": "Hay demasiadas casillas seleccionadas en un grupo marcado en rojo.",
-  "Checkboxes": "Casillas de verificación"
+  "Checkboxes": "Casillas de verificación",
+  "Upload a photo or scan of your signature, dark ink on light paper. It is offered when you sign a document sent to your account's address while signed in.": "Cargue una foto o un escaneo de su firma, con tinta oscura sobre papel claro. Podrá usarla al firmar con la sesión iniciada un documento enviado al correo de su cuenta.",
+  "We couldn't save your signature.": "No pudimos guardar su firma.",
+  "We couldn't remove your signature.": "No pudimos eliminar su firma.",
+  "Unable to save your signature.": "No se pudo guardar su firma.",
+  "The signature image is too large.": "La imagen de la firma es demasiado grande.",
+  "This file is not an image we can read.": "No se pudo leer el archivo como imagen.",
+  "Choose an image file (PNG or JPEG).": "Seleccione un archivo de imagen (PNG o JPEG).",
+  "This browser cannot prepare the image.": "Este navegador no puede preparar la imagen.",
+  "No signature found in this image. Use dark ink on light paper.": "No se encontró una firma en esta imagen. Use tinta oscura sobre papel claro.",
+  "This image is too detailed. Crop it to the signature.": "La imagen tiene demasiado detalle. Recórtela para que solo se vea la firma.",
+  "Remove signature": "Eliminar firma",
 } as const;
 
 type SigningMessage = keyof typeof spanish;
