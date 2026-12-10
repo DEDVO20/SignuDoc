@@ -30,7 +30,7 @@ import {
 } from "@/lib/types/domain";
 import { getSignerPalette } from "./signer-palette";
 
-const envelopeSteps = ["Upload", "Signers", "Place fields", "Review"];
+const envelopeSteps = ["Upload", "Signers", "Place fields", "Review"] as const;
 const redirectDelayMs = 1200;
 const defaultSendErrorMessage = "Failed to send. Please try again.";
 

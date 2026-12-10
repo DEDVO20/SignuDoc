@@ -1,16 +1,15 @@
 "use client";
 
-import { useSigningLanguage, useSigningMessages } from "@/components/signing/signing-language-provider";
-import { signingErrorMessage } from "@/lib/signing-messages";
+import { useSigningMessages } from "@/components/signing/signing-language-provider";
+import type { SigningTranslator } from "@/lib/signing-messages";
 import { CheckIcon } from "lucide-react";
 
 type StepIndicatorProps = {
   current: number;
-  steps: string[];
+  steps: readonly Parameters<SigningTranslator>[0][];
 };
 
 export function StepIndicator({ current, steps }: StepIndicatorProps) {
-  const language = useSigningLanguage();
   const t = useSigningMessages();
   return (
     <nav
@@ -56,7 +55,7 @@ export function StepIndicator({ current, steps }: StepIndicatorProps) {
                       : "font-semibold text-(--tertiary)"
                 }`}
               >
-                {step}
+                {t(step)}
               </span>
             </li>
           );

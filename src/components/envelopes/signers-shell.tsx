@@ -35,7 +35,7 @@ import {
 } from "@/lib/types/domain";
 import { getSignerPalette } from "./signer-palette";
 
-const envelopeSteps = ["Upload", "Signers", "Place fields", "Review"];
+const envelopeSteps = ["Upload", "Signers", "Place fields", "Review"] as const;
 const genericSubmitError = "Something went wrong. Please try again.";
 
 type SignersShellProps = {

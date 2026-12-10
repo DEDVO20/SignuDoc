@@ -41,7 +41,7 @@ import {
   validateEnvelopeTitle,
 } from "@/lib/upload-validation";
 
-const envelopeSteps = ["Upload", "Signers", "Place fields", "Review"];
+const envelopeSteps = ["Upload", "Signers", "Place fields", "Review"] as const;
 const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024;
 
 type UploadErrorCode = "invalid-type" | "preview-unavailable" | "too-large";
