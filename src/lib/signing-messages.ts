@@ -1790,6 +1790,9 @@ const spanish = {
   "No signature found in this image. Use dark ink on light paper.": "No se encontró una firma en esta imagen. Use tinta oscura sobre papel claro.",
   "This image is too detailed. Crop it to the signature.": "La imagen tiene demasiado detalle. Recórtela para que solo se vea la firma.",
   "Remove signature": "Eliminar firma",
+  "“{title}” has been fully signed in {product}.": "Todas las partes firmaron en {product} el documento «{title}».",
+  "The final signed PDF and certificate are ready in your dashboard.": "El PDF firmado y el certificado ya están disponibles en su panel.",
+  "Review the completed envelope": "Ver el sobre completado",
 } as const;
 
 type SigningMessage = keyof typeof spanish;

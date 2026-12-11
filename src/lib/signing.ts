@@ -416,28 +416,28 @@ function buildCompletionSenderEmail(input: {
   senderName: string;
 }) {
   const completedUrl = getEnvelopeUrl(input.envelopeId);
-  const subject = `"${input.envelopeTitle}" is fully signed`;
-  const textBody = [
-    `Hi ${input.senderName},`,
-    "",
-    `"${input.envelopeTitle}" has been fully signed in ${input.branding.productName}.`,
-    "The final signed PDF and certificate are ready in your dashboard.",
-    "",
-    "Review the completed envelope:",
-    completedUrl,
-  ].join("\n");
+  const language = getSignerLanguage();
+  const t = signingMessage.bind(null, language);
+  const subject = t("“{title}” is fully signed", { title: input.envelopeTitle });
+  const paragraphs = [
+    t("Hi {name},", { name: input.senderName }),
+    t("“{title}” has been fully signed in {product}.", {
+      title: input.envelopeTitle,
+      product: input.branding.productName,
+    }),
+    t("The final signed PDF and certificate are ready in your dashboard."),
+  ];
+  const linkLabel = t("Review the completed envelope");
+  const textBody = [...paragraphs, linkLabel + ":\n" + completedUrl].join("\n\n");
   const htmlBody = [
-    `<p>Hi ${escapeHtml(input.senderName)},</p>`,
-    `<p>&ldquo;${escapeHtml(input.envelopeTitle)}&rdquo; has been fully signed in ${escapeHtml(input.branding.productName)}.</p>`,
-    "<p>The final signed PDF and certificate are ready in your dashboard.</p>",
-    `<p><a href="${escapeHtml(completedUrl)}">Review the completed envelope</a></p>`,
+    ...paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`),
+    `<p><a href="${escapeHtml(completedUrl)}">${escapeHtml(linkLabel)}</a></p>`,
   ].join("");
   const legalFooter = withUserEmailLegalFooter(
-    {
-      htmlBody,
-      textBody,
-    },
+    { htmlBody, textBody },
     input.branding,
+    undefined,
+    language,
   );
 
   return {
