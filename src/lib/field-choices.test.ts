@@ -277,6 +277,10 @@ test("a checkbox group's rule sets how few and how many boxes may be ticked", ()
   assert.equal(describeSelectionRule("at_most", 5), "Tick at most 5 boxes");
   assert.equal(describeSelectionRule("exactly", 2), "Tick exactly 2 boxes");
   assert.equal(describeSelectionRule("all", null), "Tick every box");
+  assert.equal(describeSelectionRule("at_least", 1, "es"), "Marque al menos 1 casilla");
+  assert.equal(describeSelectionRule("at_most", 2, "es"), "Marque como m\u00e1ximo 2 casillas");
+  assert.equal(describeSelectionRule("exactly", 3, "es"), "Marque exactamente 3 casillas");
+  assert.equal(describeSelectionRule("all", null, "es"), "Marque todas las casillas");
 });
 
 test("a checkbox group needs company and a rule it can meet", () => {

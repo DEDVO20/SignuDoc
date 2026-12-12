@@ -1,7 +1,7 @@
 "use client";
 
 import { useSigningLanguage, useSigningMessages } from "@/components/signing/signing-language-provider";
-import { signingErrorMessage } from "@/lib/signing-messages";
+import { signingErrorMessage, type SigningTranslator } from "@/lib/signing-messages";
 
 import {
   CalendarIcon,
@@ -139,10 +139,10 @@ type FieldTool = {
   defaultHeight: number;
   defaultWidth: number;
   id: FieldToolId;
-  label: string;
+  label: Parameters<SigningTranslator>[0];
   minHeight: number;
   minWidth: number;
-  placeholderLabel: string;
+  placeholderLabel: Parameters<SigningTranslator>[0];
   type: PrepareFieldType;
 };
 
@@ -633,7 +633,7 @@ function PrepareLiveShellContent({
         onAddCheckbox: () =>
           addCheckboxToGroup(selectedField.id, setFields, setSelectedFieldId),
         onAddRadioButton: () =>
-          addRadioButton(selectedField.id, setFields, setSelectedFieldId),
+          addRadioButton(selectedField.id, setFields, setSelectedFieldId, t),
         onDelete: () =>
           deleteField(selectedField.id, setFields, setSelectedFieldId),
         onSetDateFormat: (dateFormat: DateFormat) =>
@@ -1284,7 +1284,7 @@ function PrepareLiveShellContent({
 
                     {armedTool ? (
                       <button
-                        aria-label={t("Place {tool} on page {page}", { tool: signingErrorMessage(language, getToolById(armedTool).label), page: activePage })}
+                        aria-label={t("Place {tool} on page {page}", { tool: t(getToolById(armedTool).label), page: activePage })}
                         className="absolute inset-0 z-10 cursor-copy bg-transparent"
                         onClick={(event) =>
                           placeField(
@@ -1296,13 +1296,13 @@ function PrepareLiveShellContent({
                             setArmedTool,
                             setFields,
                             setSelectedFieldId,
+                            t,
                           )
                         }
                         type="button"
                       >
                         <span className="sr-only">
-                          {t("Place {tool} on the document", { tool: signingErrorMessage(language, getToolById(armedTool).label) })}
-                          page
+                          {t("Place {tool} on the document page", { tool: t(getToolById(armedTool).label) })}
                         </span>
                       </button>
                     ) : null}
@@ -1336,8 +1336,8 @@ function PrepareLiveShellContent({
                             field.type === "radio" && field.label
                               ? t("Radio button: {label}", { label: field.label })
                               : field.type === "date" && field.dateFormat
-                                ? dateFormatLabels[field.dateFormat]
-                                : getFieldTool(field.type).placeholderLabel
+                                ? signingErrorMessage(language, dateFormatLabels[field.dateFormat])
+                                : t(getFieldTool(field.type).placeholderLabel)
                           }
                           onInteractionChange={setIsFieldInteracting}
                           onMove={(deltaX, deltaY) =>
@@ -1368,15 +1368,10 @@ function PrepareLiveShellContent({
                           {t("Ready to place")}
                         </p>
                         <p className="mt-1 text-sm text-(--secondary)">
-                          {t("Click the page to place")}{" "}
-                          <span className="font-semibold text-(--fg)">
-                            {signingErrorMessage(language, getToolById(armedTool).label)}
-                          </span>{" "}
-                          for{" "}
-                          <span className="font-semibold text-(--fg)">
-                            {selectedSigner.name}
-                          </span>
-                          .
+                          {t("Click the document to place {tool} for {name}.", {
+                            tool: t(getToolById(armedTool).label).toLowerCase(),
+                            name: selectedSigner.name,
+                          })}
                         </p>
                       </div>
                     ) : null}
@@ -1606,13 +1601,12 @@ function MobileFieldToolsSheet({
 }
 
 function FieldToolButton({ isActive, onSelect, tool }: FieldToolButtonProps) {
-  const language = useSigningLanguage();
   const t = useSigningMessages();
   const Icon = fieldToolIcons[tool.id];
 
   return (
     <button
-      aria-label={signingErrorMessage(language, tool.label)}
+      aria-label={t(tool.label)}
       aria-pressed={isActive}
       className={`flex min-h-12 items-center gap-3 rounded-[0.875rem] px-2.5 text-left text-sm font-bold transition ${
         isActive
@@ -1630,7 +1624,7 @@ function FieldToolButton({ isActive, onSelect, tool }: FieldToolButtonProps) {
       >
         <Icon className="size-4" strokeWidth={2.2} />
       </span>
-      <span className="flex-1">{signingErrorMessage(language, tool.label)}</span>
+      <span className="flex-1">{t(tool.label)}</span>
       <span
         className={`pr-1.5 text-xs font-semibold ${
           isActive ? "text-white/85" : "text-(--tertiary)"
@@ -1698,7 +1692,6 @@ function EmptyFieldInspector({
   armedTool: FieldToolId | null;
   selectedSigner: PrepareShellSigner;
 }) {
-  const language = useSigningLanguage();
   const t = useSigningMessages();
   const activeTool = armedTool ? getToolById(armedTool) : null;
 
@@ -1706,12 +1699,12 @@ function EmptyFieldInspector({
     <div className="well px-4 py-4">
       <p className="text-sm font-bold text-(--fg)">
         {activeTool
-          ? t("{tool} ready to place", { tool: signingErrorMessage(language, activeTool.label) })
+          ? t("{tool} ready to place", { tool: t(activeTool.label) })
           : t("No field selected")}
       </p>
       <p className="mt-1.5 text-sm leading-6 text-(--secondary)">
         {activeTool
-          ? t("Click the document to place {tool} for {name}.", { tool: signingErrorMessage(language, activeTool.label).toLowerCase(), name: selectedSigner.name })
+          ? t("Click the document to place {tool} for {name}.", { tool: t(activeTool.label).toLowerCase(), name: selectedSigner.name })
           : t("Select a field on the page to edit its settings, or choose a field tool on the left to place a new one.")}
       </p>
     </div>
@@ -1725,7 +1718,6 @@ function SelectedSignerPanel({
   armedTool: FieldToolId | null;
   selectedSigner: PrepareShellSigner;
 }) {
-  const language = useSigningLanguage();
   const t = useSigningMessages();
   const activeTool = armedTool ? getToolById(armedTool) : null;
 
@@ -1748,7 +1740,7 @@ function SelectedSignerPanel({
           </p>
           <p className="mt-0.5 text-[0.8125rem] text-(--secondary)">
             {activeTool
-              ? t("Placing {tool}", { tool: signingErrorMessage(language, activeTool.label).toLowerCase() })
+              ? t("Placing {tool}", { tool: t(activeTool.label).toLowerCase() })
               : t("New fields will be assigned here")}
           </p>
         </div>
@@ -1895,7 +1887,7 @@ function FieldEditor({
       <div className="px-1">
         <p className="section-eyebrow">{t("Field settings")}</p>
         <p className="mt-1 text-base font-extrabold text-(--fg)">
-          {signingErrorMessage(language, tool.label)}
+          {t(tool.label)}
         </p>
       </div>
 
@@ -2021,7 +2013,7 @@ function FieldEditor({
               className="block px-1 text-[0.8125rem] font-semibold text-(--secondary)"
               htmlFor={selectionId}
             >
-              The signer ticks
+              {t("The signer ticks")}
             </label>
             <div className="mt-2 flex gap-2">
               <select
@@ -2036,14 +2028,14 @@ function FieldEditor({
                 }
                 value={selectionRule}
               >
-                <option value="at_least">At least</option>
-                <option value="at_most">At most</option>
-                <option value="exactly">Exactly</option>
-                <option value="all">Every box</option>
+                <option value="at_least">{t("At least")}</option>
+                <option value="at_most">{t("At most")}</option>
+                <option value="exactly">{t("Exactly")}</option>
+                <option value="all">{t("Every box")}</option>
               </select>
               {selectionRule === "all" ? null : (
                 <select
-                  aria-label="Number of boxes"
+                  aria-label={t("Number of boxes")}
                   className="field-input w-20"
                   onChange={(event) =>
                     onSetSelection(selectionRule, Number(event.target.value))
@@ -2067,10 +2059,13 @@ function FieldEditor({
               id={`${selectionId}-help`}
             >
               {groupSize < 2
-                ? "A checkbox group needs at least one more box."
+                ? t("A checkbox group needs at least one more box.")
                 : selectionTooHigh
-                  ? `This group has only ${String(groupSize)} boxes. Add boxes, or lower the number.`
-                  : `${String(groupSize)} boxes in this group. ${describeSelectionRule(selectionRule, selectionCount)}.`}
+                  ? t("This group has only {count} boxes. Add boxes, or lower the number.", { count: groupSize })
+                  : t("{count} boxes in this group. {rule}.", {
+                      count: groupSize,
+                      rule: describeSelectionRule(selectionRule, selectionCount, language),
+                    })}
             </p>
             <button
               className="btn-quiet mt-2 w-full"
@@ -2078,7 +2073,7 @@ function FieldEditor({
               onClick={onAddCheckbox}
               type="button"
             >
-              + Add a box to this group
+              {t("+ Add a box to this group")}
             </button>
           </div>
         ) : null}
@@ -2090,11 +2085,10 @@ function FieldEditor({
               onClick={onAddCheckbox}
               type="button"
             >
-              + Add a box to make a group
+              {t("+ Add a box to make a group")}
             </button>
             <p className="mt-1.5 px-1 text-xs leading-5 text-(--tertiary)">
-              In a group, the signer ticks at least, at most or exactly a number
-              of boxes, or every box.
+              {t("In a group, the signer ticks at least, at most or exactly a number of boxes, or every box.")}
             </p>
           </div>
         ) : null}
@@ -2191,6 +2185,7 @@ function placeField(
   setArmedTool: Dispatch<SetStateAction<FieldToolId | null>>,
   setFields: Dispatch<SetStateAction<PrepareField[]>>,
   setSelectedFieldId: Dispatch<SetStateAction<string | null>>,
+  t: SigningTranslator,
 ) {
   const pageRect = event.currentTarget.getBoundingClientRect();
   const tool = getToolById(armedTool);
@@ -2213,7 +2208,7 @@ function placeField(
       typeof window !== "undefined" && "crypto" in window
         ? window.crypto.randomUUID()
         : `field-${fieldCounterRef.current}`,
-    label: tool.type === "radio" ? "Option 1" : undefined,
+    label: tool.type === "radio" ? t("Option {count}", { count: 1 }) : undefined,
     options: tool.type === "dropdown" ? [] : undefined,
     page: activePage,
     // Text, number and checkbox fields start optional; a dropdown or a
@@ -2228,7 +2223,7 @@ function placeField(
 
   const placed =
     tool.id === "yes-no"
-      ? buildYesNoQuestion(nextField, fieldCounterRef)
+      ? buildYesNoQuestion(nextField, fieldCounterRef, t)
       : [nextField];
 
   releaseStaleFocusForCanvas(document.activeElement);
@@ -2245,11 +2240,12 @@ function placeField(
 function buildYesNoQuestion(
   yes: PrepareField,
   fieldCounterRef: MutableRefObject<number>,
+  t: SigningTranslator,
 ): PrepareField[] {
   fieldCounterRef.current += 1;
 
   return [
-    { ...yes, label: "Yes", required: true },
+    { ...yes, label: t("Yes"), required: true },
     {
       ...yes,
       ...placeNoButton(yes),
@@ -2257,7 +2253,7 @@ function buildYesNoQuestion(
         typeof window !== "undefined" && "crypto" in window
           ? window.crypto.randomUUID()
           : `field-${fieldCounterRef.current}`,
-      label: "No",
+      label: t("No"),
       required: true,
     },
   ];
@@ -2408,6 +2404,7 @@ function addRadioButton(
   fieldId: string,
   setFields: Dispatch<SetStateAction<PrepareField[]>>,
   setSelectedFieldId: Dispatch<SetStateAction<string | null>>,
+  t: SigningTranslator,
 ) {
   const nextId = newLocalId();
 
@@ -2438,7 +2435,7 @@ function addRadioButton(
       {
         ...source,
         id: nextId,
-        label: `Option ${String(group.length + 1)}`,
+        label: t("Option {count}", { count: group.length + 1 }),
         y: Math.min(1 - source.height, lowest + source.height * 1.6),
       },
     ];

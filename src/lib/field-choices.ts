@@ -7,6 +7,9 @@ import {
   toWellFormedText,
 } from "./whole-characters.ts";
 
+import type { SignerLanguage } from "./signer-language.ts";
+import { signingMessage } from "./signing-messages.ts";
+
 export const MAX_FIELD_OPTIONS = 20;
 export const MAX_FIELD_OPTION_LENGTH = 80;
 export const MIN_FIELD_OPTIONS = 2;
@@ -206,26 +209,25 @@ export function selectionRuleNeedsAnswer(rule: SelectionRule): boolean {
   return rule !== "at_most";
 }
 
-function boxes(count: number): string {
-  return count === 1 ? "1 box" : `${String(count)} boxes`;
-}
-
 /** The rule of a checkbox group, as an instruction to the signer. */
 export function describeSelectionRule(
   rule: SelectionRule,
   count: number | null | undefined,
+  language: SignerLanguage = "en",
 ): string {
   const wanted = count ?? 1;
+  const t = signingMessage.bind(null, language);
+  const boxes = t(wanted === 1 ? "{count} box" : "{count} boxes", { count: wanted });
 
   switch (rule) {
     case "at_least":
-      return `Tick at least ${boxes(wanted)}`;
+      return t("Tick at least {boxes}", { boxes });
     case "at_most":
-      return `Tick at most ${boxes(wanted)}`;
+      return t("Tick at most {boxes}", { boxes });
     case "exactly":
-      return `Tick exactly ${boxes(wanted)}`;
+      return t("Tick exactly {boxes}", { boxes });
     case "all":
-      return "Tick every box";
+      return t("Tick every box");
   }
 }
 
@@ -507,6 +509,9 @@ export function judgeCheckboxGroups<Field extends ChoiceField>(
 /** What a signer is told about a checkbox group they have not answered right. */
 export function describeCheckboxGroupProblem(
   problem: CheckboxGroupProblem,
+  language: SignerLanguage = "en",
 ): string {
-  return `${describeSelectionRule(problem.selectionRule, problem.selectionCount)} in each checkbox group.`;
+  return signingMessage(language, "{rule} in each checkbox group.", {
+    rule: describeSelectionRule(problem.selectionRule, problem.selectionCount, language),
+  });
 }

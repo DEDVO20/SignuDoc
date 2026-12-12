@@ -1,7 +1,7 @@
 "use client";
 
-import type { SigningTranslator } from "@/lib/signing-messages";
-import { useSigningMessages } from "./signing-language-provider";
+import { signingMessage, type SigningTranslator } from "@/lib/signing-messages";
+import { useSigningLanguage, useSigningMessages } from "./signing-language-provider";
 
 import { DownloadIcon } from "lucide-react";
 import Image from "next/image";
@@ -393,9 +393,11 @@ function getCompletionValue(
     localDateLabels: Record<DateFormat, string>;
     signerName: string;
   },
+  language: ReturnType<typeof useSigningLanguage>,
 ) {
+  const t = signingMessage.bind(null, language);
   if (field.type === "signature" || field.type === "initials") {
-    return signatureValues[field.id]?.value ?? "Tap to sign";
+    return signatureValues[field.id]?.value ?? t("Tap to sign");
   }
 
   if (field.type === "name") {
@@ -403,36 +405,36 @@ function getCompletionValue(
   }
 
   if (field.type === "text") {
-    return textValues[field.id]?.trim() || "Enter text";
+    return textValues[field.id]?.trim() || t("Enter text");
   }
 
   if (field.type === "number") {
     return hasInvalidNumber(field, textValues)
-      ? "Not a number"
-      : textValues[field.id]?.trim() || "Enter a number";
+      ? t("Not a number")
+      : textValues[field.id]?.trim() || t("Enter a number");
   }
 
   if (field.type === "dropdown") {
-    return textValues[field.id]?.trim() || "Choose one";
+    return textValues[field.id]?.trim() || t("Choose one");
   }
 
   if (isGroupedCheckbox(field)) {
     const { ticked } = getCheckboxGroupState(field, fields, checkboxValues);
 
-    return `${describeSelectionRule(
-      field.selectionRule ?? "at_least",
-      field.selectionCount,
-    )} · ${String(ticked)} ticked`;
+    return [
+      describeSelectionRule(field.selectionRule ?? "at_least", field.selectionCount, language),
+      signingMessage(language, "{count} ticked", { count: ticked }),
+    ].join(" · ");
   }
 
   if (field.type === "checkbox") {
     // Only required checkboxes are listed, so an unticked one is still to
     // do (issue #214).
     return checkboxValues[field.id]
-      ? "Checked"
+      ? t("Checked")
       : field.required
-        ? "Tick the box"
-        : "Optional";
+        ? t("Tick the box")
+        : t("Optional");
   }
 
   if (field.type === "radio") {
@@ -440,7 +442,7 @@ function getCompletionValue(
       (button) => checkboxValues[button.id],
     );
 
-    return chosen ? getFieldLabel(chosen) : "Choose one";
+    return chosen ? getFieldLabel(chosen, t) : t("Choose one");
   }
 
   return localDateLabels[field.dateFormat ?? "date"];
@@ -625,6 +627,7 @@ export function SigningLiveShell({
   canRememberSignature?: boolean;
 }) {
   const t = useSigningMessages();
+  const language = useSigningLanguage();
   const savedSignature = initialSavedSignature;
   const [hasDeclined, setHasDeclined] = useState(false);
   const [activePage, setActivePage] = useState(
@@ -1518,7 +1521,7 @@ export function SigningLiveShell({
                     role="alert"
                   >
                     {t("Too many boxes are ticked in a checkbox group marked in red.")}{" "}
-                    {describeCheckboxGroupProblem(overfilledCheckboxGroup)}
+                    {describeCheckboxGroupProblem(overfilledCheckboxGroup, language)}
                   </p>
                 ) : null}
                 {tooLongFields.map((field) => (
@@ -1589,6 +1592,7 @@ export function SigningLiveShell({
                         localDateLabels,
                         signerName: record.signer.name,
                       },
+                      language,
                     )}
                   />
                 ))}
@@ -1964,6 +1968,7 @@ function CurrentSignerField({
   tooLongMessage?: string | null;
 }) {
   const t = useSigningMessages();
+  const language = useSigningLanguage();
   const frame = getFieldFrame(field);
   const showInlineLabel = shouldShowInlineFieldLabel(field);
 
@@ -2157,6 +2162,7 @@ function CurrentSignerField({
     ? describeSelectionRule(
         field.selectionRule ?? "at_least",
         field.selectionCount,
+        language,
       )
     : null;
 
