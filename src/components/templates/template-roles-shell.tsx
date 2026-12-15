@@ -141,6 +141,9 @@ export function TemplateRolesShell({
   }
 
   const templateId = template.id;
+  // The revision this page was opened at, so a save from a page that has
+  // fallen behind is refused (src/lib/template-editing.ts).
+  const templateRevision = template.fieldsRevision;
   const steps = computeSteps(roles, part11Mode);
   const hasSharedStep = new Set(steps).size < steps.length;
   const errors = roles.map((role) => describeNameError(role, roles));
@@ -222,6 +225,7 @@ export function TemplateRolesShell({
     try {
       const response = await fetch(`/api/templates/${templateId}/roles`, {
         body: JSON.stringify({
+          expectedRevision: templateRevision,
           roles: roles.map((role, index) => ({
             id: role.id,
             // Part 11 mode has no approvers, as on an envelope.

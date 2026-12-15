@@ -536,3 +536,79 @@ test("a template saved from an envelope opens in the editor, its pages read from
   // Its fields had no ids; the editor gets some to tell them apart.
   assert.equal(typeof data.fields[0]?.id, "string");
 });
+
+test("roles saved from a page that has fallen behind are refused, so newer work stays", async () => {
+  const userId = await createUser();
+  const template = await upload(userId);
+  // Two tabs open the roles page at the same revision.
+  const opened = await getTemplateRolesDataForUser(
+    userId,
+    template.id,
+    database,
+  );
+
+  assert.ok(opened);
+
+  const [first] = opened.roles;
+  // The first tab adds a role and places its field.
+  const { roles } = await replaceTemplateRoles(
+    userId,
+    template.id,
+    {
+      expectedRevision: opened.fieldsRevision,
+      roles: [{ id: first!.id, name: "Client" }, { name: "Consultant" }],
+    },
+    database,
+  );
+
+  await replaceTemplateFields(
+    userId,
+    template.id,
+    { fields: [field(roles[1]!.id, "signature", 0.2)] },
+    database,
+  );
+
+  // The second tab, still showing one role, presses Next.
+  await assert.rejects(
+    replaceTemplateRoles(
+      userId,
+      template.id,
+      {
+        expectedRevision: opened.fieldsRevision,
+        roles: [{ id: first!.id, name: "Client" }],
+      },
+      database,
+    ),
+    assertTemplateError(409, /changed somewhere else/),
+  );
+
+  const kept = await editorData(userId, template.id);
+
+  assert.deepEqual(
+    kept.roles.map((role) => role.name),
+    ["Client", "Consultant"],
+  );
+  assert.equal(kept.fields.length, 1);
+
+  // Opened again, the page has the latest revision and can save.
+  const reopened = await getTemplateRolesDataForUser(
+    userId,
+    template.id,
+    database,
+  );
+
+  await replaceTemplateRoles(
+    userId,
+    template.id,
+    {
+      expectedRevision: reopened!.fieldsRevision,
+      roles: reopened!.roles.map((role) => ({
+        id: role.id,
+        kind: role.kind,
+        name: role.name,
+        step: role.step,
+      })),
+    },
+    database,
+  );
+});

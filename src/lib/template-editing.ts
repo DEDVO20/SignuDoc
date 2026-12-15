@@ -73,6 +73,11 @@ export type TemplateEditorData = {
 
 /** What the roles step needs. */
 export type TemplateRolesData = {
+  /**
+   * Sent back with the roles, so a save from a page that has fallen behind
+   * (another tab, say) is refused instead of undoing newer work.
+   */
+  fieldsRevision: number;
   id: string;
   name: string;
   roles: TemplateRole[];
@@ -250,7 +255,12 @@ export async function getTemplateRolesDataForUser(
     return null;
   }
 
-  return { id: row.id, name: row.name, roles: parseRoles(row.roles) };
+  return {
+    fieldsRevision: row.fieldsRevision,
+    id: row.id,
+    name: row.name,
+    roles: parseRoles(row.roles),
+  };
 }
 
 export async function getTemplateEditorDataForUser(
@@ -286,7 +296,21 @@ export async function getTemplateEditorDataForUser(
   };
 }
 
+/**
+ * Said when the roles were saved from a page that has fallen behind: the
+ * template's roles or fields have been saved since it was opened.
+ */
+export const TEMPLATE_CHANGED_MESSAGE =
+  "This template was changed somewhere else, so these signers were not saved. Reload the page to see the latest.";
+
 const replaceTemplateRolesSchema = z.object({
+  /**
+   * The template's revision the page last saw. When it is given and the
+   * roles or fields have been saved since, the save is refused, so a page
+   * left open in another tab cannot take away a role added, or fields
+   * placed, after it was opened. Left out, the save always goes through.
+   */
+  expectedRevision: z.number().int().min(0).optional(),
   roles: z
     .array(
       z.object({
@@ -346,6 +370,15 @@ export async function replaceTemplateRoles(
 
     if (!row) {
       throw new TemplateError("Template not found.", 404);
+    }
+
+    // Under the row's lock, so of two saves made from the same page state,
+    // the second is refused instead of undoing the first.
+    if (
+      parsedInput.expectedRevision !== undefined &&
+      parsedInput.expectedRevision !== row.fieldsRevision
+    ) {
+      throw new TemplateError(TEMPLATE_CHANGED_MESSAGE, 409);
     }
 
     const existingRoleIds = new Set(
