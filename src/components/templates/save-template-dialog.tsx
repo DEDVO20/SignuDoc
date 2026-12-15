@@ -201,8 +201,9 @@ export function SaveTemplateDialog({
               <span>
                 Share with my teams
                 <span className="block text-xs text-(--tertiary)">
-                  People on your teams can use it. Only you can change or delete
-                  it.
+                  People on your teams can use it, and administrators can see
+                  it. Only you can change its sharing; you and administrators
+                  can delete it.
                 </span>
               </span>
             </label>

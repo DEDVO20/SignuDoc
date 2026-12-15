@@ -14,7 +14,7 @@ import {
   replaceDraftEnvelopeFields,
   replaceDraftEnvelopeSigners,
 } from "./envelopes.ts";
-import { runRetentionSweep } from "./retention.ts";
+import { handOverSharedTemplates, runRetentionSweep } from "./retention.ts";
 import {
   createStorageService,
   type StorageService,
@@ -341,4 +341,34 @@ test("closing the account hands shared templates to an administrator and removes
     [[shared.id, "admin"]],
   );
   assert.equal((await storageService.headObject(sharedKey)).exists, true);
+});
+
+test("shared templates go to another administrator when the one chosen no longer is one", async () => {
+  const owner = await createUser();
+  // Chosen first, but no longer an administrator by the time of the move.
+  const formerAdmin = await createUser();
+  const admin = await createUser("admin");
+  const shared = await saveTemplate(owner, true);
+  const priv = await saveTemplate(owner, false);
+  const chosen: string[] = [];
+
+  await handOverSharedTemplates(owner, database, async () => {
+    const keeper = chosen.length === 0 ? formerAdmin : admin;
+
+    chosen.push(keeper);
+
+    return keeper;
+  });
+
+  assert.deepEqual(chosen, [formerAdmin, admin]);
+
+  const owners = await database.query<{ id: string; userId: string }>(
+    `select id, user_id as "userId" from templates where id = any($1)`,
+    [[shared.id, priv.id]],
+  );
+
+  assert.deepEqual(
+    Object.fromEntries(owners.rows.map((row) => [row.id, row.userId])),
+    { [priv.id]: owner, [shared.id]: admin },
+  );
 });
