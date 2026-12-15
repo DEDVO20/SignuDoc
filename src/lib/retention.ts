@@ -532,6 +532,52 @@ async function handOverFinishedEnvelopes(
   return false;
 }
 
+/**
+ * A template its owner shared is one their teams work from, so on a
+ * self-hosted install it moves to the administrator who keeps the
+ * organization's records, rather than going with the account. Private
+ * templates go with it, as before. With no administrator to take them,
+ * the shared templates go too: they never hold anyone's records, so they
+ * are no reason to keep an account that is closing.
+ */
+async function handOverSharedTemplates(
+  userId: string,
+  database: DbExecutor,
+): Promise<void> {
+  const keeperId = await findRecordKeeper(userId, database);
+
+  if (!keeperId) {
+    return;
+  }
+
+  // As with envelopes, nothing moves to someone who is no longer an
+  // administrator by the time the move holds their row.
+  const moved = await database.query(
+    `
+      UPDATE templates t
+      SET user_id = k.id
+      FROM (
+        SELECT u.id
+        FROM "user" u
+        WHERE u.id = $1
+          AND u.role = 'admin'
+          AND NOT EXISTS (
+            SELECT 1 FROM account_closure_requests c WHERE c.user_id = u.id
+          )
+        FOR SHARE OF u
+      ) k
+      WHERE t.user_id = $2 AND t.shared_with_teams
+    `,
+    [keeperId, userId],
+  );
+
+  if ((moved.rowCount ?? 0) > 0) {
+    console.info(
+      `Moved ${String(moved.rowCount)} shared templates from closed account ${userId} to ${keeperId}.`,
+    );
+  }
+}
+
 export class AccountPurgeDeferredError extends Error {
   constructor(userId: string) {
     super(
@@ -597,6 +643,8 @@ async function deleteAccountRows(
     if (!(await handOverFinishedEnvelopes(userId, now, database))) {
       throw new AccountPurgeDeferredError(userId);
     }
+
+    await handOverSharedTemplates(userId, database);
   }
 
   const envelopes = await listEnvelopeArtifactsForUser(userId, database);
@@ -618,7 +666,8 @@ async function deleteAccountRows(
   }
 
   // Templates go with the account: their rows with the user's row below,
-  // their documents here.
+  // their documents here. Shared ones were handed over above, on an
+  // install that keeps its records, and are no longer the account's.
   const templates = await queryMany<{ id: string; sourcePdfKey: string }>(
     database,
     `SELECT id, source_pdf_key AS "sourcePdfKey" FROM templates WHERE user_id = $1`,

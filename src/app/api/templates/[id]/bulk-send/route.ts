@@ -16,7 +16,8 @@ import {
   getRequestUserAgent,
 } from "@/lib/security/request";
 import { DocumentImportError } from "@/lib/services/document-import";
-import { TemplateError } from "@/lib/templates";
+import { recordAdminActivity } from "@/lib/services/admin-activity";
+import { getTemplateReference, TemplateError } from "@/lib/templates";
 import { readLimitedBody } from "@/lib/utils/limited-body";
 
 type BulkSendRouteContext = {
@@ -93,6 +94,25 @@ export async function POST(request: Request, context: BulkSendRouteContext) {
         userAgent: getRequestUserAgent(request.headers),
       },
     });
+
+    // Sending, not a preview, from a teammate's shared template.
+    if ((body as { confirm?: unknown } | null)?.confirm === true) {
+      const template = await getTemplateReference(session.user.id, id);
+
+      if (template && template.ownerUserId !== session.user.id) {
+        await recordAdminActivity({
+          event: "shared_template_used",
+          metadata: {
+            bulk: true,
+            ownerEmail: template.ownerEmail,
+            templateId: template.id,
+            templateName: template.name,
+          },
+          request,
+          user: session.user,
+        });
+      }
+    }
 
     return NextResponse.json(result, {
       headers: { "cache-control": "private, no-store" },
