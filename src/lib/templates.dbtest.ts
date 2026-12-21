@@ -198,9 +198,12 @@ test("a template keeps the document, the fields and the order, and no one's name
       fieldCountLabel: "6 fields",
       id: template.id,
       name: "Residential lease",
+      // Every signer has a Signature field, so it can be sent.
+      notReady: null,
       owner: null,
       pageCountLabel: "2 pages",
       roleNames: ["Tenant", "Landlord"],
+      setUpHref: null,
       sharedWithTeams: false,
     },
   ]);

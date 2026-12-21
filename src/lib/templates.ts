@@ -60,7 +60,7 @@ import {
 /** A guard on storage, not a product limit anyone should run into. */
 export const MAX_TEMPLATES_PER_USER = 100;
 
-const UNUSABLE_TEMPLATE_MESSAGE =
+export const UNUSABLE_TEMPLATE_MESSAGE =
   "This template can no longer be used. Delete it, then save the document as a template again.";
 
 export class TemplateError extends Error {
@@ -79,7 +79,7 @@ type TemplateOptions = {
 };
 
 /** Refuses another template for a user who already has the most allowed. */
-async function assertRoomForTemplate(
+export async function assertRoomForTemplate(
   userId: string,
   database: DbExecutor,
 ): Promise<void> {
@@ -117,11 +117,19 @@ export type TemplateListItem = {
   fieldCountLabel: string;
   id: string;
   name: string;
+  /**
+   * Why it cannot be sent as it stands, such as a signer with no Signature
+   * field, or null when it is ready. A template set up from a PDF is
+   * listed as soon as it is uploaded, and may be left before it is done.
+   */
+  notReady: string | null;
   /** Who saved it, when that is someone else; null for the viewer's own. */
   owner: { email: string; name: string | null } | null;
   pageCountLabel: string;
   /** In signing order. */
   roleNames: string[];
+  /** Where to finish setting it up, when it is not ready and can be. */
+  setUpHref: string | null;
   sharedWithTeams: boolean;
 };
 
@@ -293,19 +301,33 @@ export async function listTemplatesForUser(
     [userId],
   );
 
-  return rows.map((row) => ({
-    createdAtLabel: dateFormatter.format(new Date(row.createdAt * 1000)),
-    fieldCountLabel: countLabel(countFields(row.fields), "field"),
-    id: row.id,
-    name: row.name,
-    owner:
-      row.ownerUserId === userId
-        ? null
-        : { email: row.ownerEmail, name: row.ownerName },
-    pageCountLabel: countLabel(row.pageCount, "page"),
-    roleNames: readRoleNames(row.roles),
-    sharedWithTeams: row.sharedWithTeams,
-  }));
+  return rows.map((row) => {
+    const roles = templateRolesSchema.safeParse(row.roles);
+    const notReady = roles.success
+      ? describeUnsendableTemplate(roles.data, row.fields)
+      : UNUSABLE_TEMPLATE_MESSAGE;
+    const isOwn = row.ownerUserId === userId;
+
+    return {
+      createdAtLabel: dateFormatter.format(new Date(row.createdAt * 1000)),
+      fieldCountLabel: countLabel(countFields(row.fields), "field"),
+      id: row.id,
+      name: row.name,
+      notReady,
+      owner: isOwn ? null : { email: row.ownerEmail, name: row.ownerName },
+      pageCountLabel: countLabel(row.pageCount, "page"),
+      roleNames: readRoleNames(row.roles),
+      // Only the owner can open the editor.
+      setUpHref:
+        isOwn &&
+        notReady !== null &&
+        notReady !== UNUSABLE_TEMPLATE_MESSAGE &&
+        roles.success
+          ? `/templates/${encodeURIComponent(row.id)}/prepare`
+          : null,
+      sharedWithTeams: row.sharedWithTeams,
+    };
+  });
 }
 
 export type TemplateForBulkSend = UseTemplateData & {
@@ -633,12 +655,58 @@ export async function saveEnvelopeAsTemplate(
     throw error;
   }
 
+  return storeNewTemplate(
+    userId,
+    {
+      fields,
+      name: parsedInput.name,
+      pageCount: envelope.pageCount,
+      pages: envelope.pages.map((page) => ({
+        heightPt: page.heightPt,
+        pageNumber: page.pageNumber,
+        widthPt: page.widthPt,
+      })),
+      roles,
+      sharedWithTeams: parsedInput.sharedWithTeams,
+      sourcePdf: { body: document.body, fileName: document.fileName },
+    },
+    { database, storageService },
+  );
+}
+
+/** The size of one page of a template's document, as the editor draws it. */
+export type TemplatePage = {
+  heightPt: number;
+  pageNumber: number;
+  widthPt: number;
+};
+
+/**
+ * Stores a new template: its document first, then the row that points at
+ * it. If the row cannot be stored, the document is removed again.
+ */
+export async function storeNewTemplate(
+  userId: string,
+  input: {
+    fields: readonly unknown[];
+    name: string;
+    pageCount: number;
+    pages: readonly TemplatePage[];
+    roles: readonly TemplateRole[];
+    sharedWithTeams?: boolean;
+    sourcePdf: { body: Uint8Array; fileName: string };
+  },
+  {
+    database = getDb(),
+    storageService = createStorageService(),
+  }: TemplateOptions = {},
+): Promise<SavedTemplate> {
   const templateId = randomUUID();
   const sourcePdfKey = buildTemplatePdfKey({ templateId, userId });
   const now = Math.floor(Date.now() / 1000);
 
   await storageService.putObject({
-    body: document.body,
+    body: input.sourcePdf.body,
     contentType: "application/pdf",
     key: sourcePdfKey,
   });
@@ -664,23 +732,25 @@ export async function saveEnvelopeAsTemplate(
             page_count,
             roles,
             fields,
+            pages,
             shared_with_teams,
             created_at,
             updated_at
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $11, $10, $10)
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb, $12, $11, $11)
         `,
         [
           templateId,
           userId,
-          parsedInput.name,
+          input.name,
           sourcePdfKey,
-          document.fileName,
-          document.body.length,
-          envelope.pageCount,
-          JSON.stringify(roles),
-          JSON.stringify(fields),
+          input.sourcePdf.fileName,
+          input.sourcePdf.body.length,
+          input.pageCount,
+          JSON.stringify(input.roles),
+          JSON.stringify(input.fields),
+          JSON.stringify(input.pages),
           now,
-          parsedInput.sharedWithTeams ?? false,
+          input.sharedWithTeams ?? false,
         ],
       );
     }, database);
@@ -690,7 +760,7 @@ export async function saveEnvelopeAsTemplate(
     throw error;
   }
 
-  return { id: templateId, name: parsedInput.name };
+  return { id: templateId, name: input.name };
 }
 
 /**
@@ -793,6 +863,10 @@ export async function createDraftFromTemplate(
       {
         fields: fields.data.map((field) => ({
           ...field,
+          // A template set up in the editor keeps its fields' ids. Each
+          // draft made from it gets new ones, as ids are unique across
+          // envelopes.
+          id: undefined,
           signerId: signerIdByRoleId.get(field.signerId),
         })),
       },
