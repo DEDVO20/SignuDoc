@@ -15,6 +15,11 @@ import { extractLink, waitForEmail } from "./support/outbox";
 import { writeSamplePdf } from "./support/sample-pdf";
 import { startSignInWindowAfresh } from "./support/sign-in-limit";
 
+/** The text, matched literally inside a regular expression. */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 // Runs after signing-flow.spec.ts, which sets up the install and its
 // administrator. The file name keeps it after that one: Playwright runs
 // the files in alphabetical order.
@@ -256,7 +261,7 @@ test("a sender shares a template with their team, and only that one", async ({
 
     await expect(shared).toContainText(
       new RegExp(
-        `Saved .+ by ${author.name} \\(${author.email.replace(/[.+]/g, "\\$&")}\\)`,
+        `Saved .+ by ${escapeRegExp(author.name)} \\(${escapeRegExp(author.email)}\\)`,
       ),
     );
     await expect(shared.getByText(`1. ${ROLE_NAME}`)).toBeVisible();
