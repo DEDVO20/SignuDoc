@@ -1995,7 +1995,7 @@ function SignerFieldEditor({
     />
   );
   const control = {
-    "aria-describedby": !open && error ? `${id}-error` : undefined,
+    "aria-describedby": error ? `${id}-error` : undefined,
     "aria-invalid": error ? true : undefined,
     "aria-label": label,
     className: open

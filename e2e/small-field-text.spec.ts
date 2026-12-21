@@ -254,6 +254,9 @@ test("mobile signing keeps small answers visible during and after editing", asyn
         await expect(control).toHaveAttribute("inputmode", "decimal");
         await control.fill("12,5");
         await expect(control).toHaveAttribute("aria-invalid", "true");
+        await expect(control).toHaveAccessibleDescription(
+          "Enter a number, such as 1250 or 12.5.",
+        );
         // Closed again, the small field still tells a screen reader why.
         await dialog.getByRole("button", { name: "Done" }).tap();
         await expect(trigger).toHaveAccessibleDescription(
