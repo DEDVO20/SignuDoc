@@ -764,7 +764,7 @@ export async function storeNewTemplate(
 }
 
 export const TEMPLATE_ROLES_CHANGED_MESSAGE =
-  "The template's signers changed after this send started. Open the template again and start a new send.";
+  "This template's signers changed in the meantime. Open the template again and start over.";
 
 /** Whether two role lists put the same roles in the same places. */
 function sameRoleOrder(
@@ -823,7 +823,12 @@ export async function createDraftFromTemplate(
     throw new TemplateError(UNUSABLE_TEMPLATE_MESSAGE, 409);
   }
 
-  if (expectedRoles && !sameRoleOrder(expectedRoles, roles.data)) {
+  if (
+    (expectedRoles && !sameRoleOrder(expectedRoles, roles.data)) ||
+    (parsedInput.roleIds &&
+      (parsedInput.roleIds.length !== roles.data.length ||
+        parsedInput.roleIds.some((id, index) => roles.data[index]?.id !== id)))
+  ) {
     throw new TemplateError(TEMPLATE_ROLES_CHANGED_MESSAGE, 409);
   }
 

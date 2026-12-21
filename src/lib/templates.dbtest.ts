@@ -848,3 +848,48 @@ test("a batch's row is refused once the template's roles have been reordered", a
       error.message === TEMPLATE_ROLES_CHANGED_MESSAGE,
   );
 });
+
+test("Use template is refused when the roles were reordered after the form opened", async () => {
+  const userId = await createUser();
+  const { envelopeId: originalId } = await createPreparedDraft(userId);
+  const template = await saveEnvelopeAsTemplate(
+    userId,
+    originalId,
+    { name: "Lease" },
+    { database, storageService },
+  );
+  const stored = await database.query<{ roles: TemplateRole[] }>(
+    `select roles from templates where id = $1`,
+    [template.id],
+  );
+  const roleIdsShown = stored.rows[0]!.roles.map((role) => role.id);
+  const people = {
+    roleIds: roleIdsShown,
+    signers: [
+      { email: "tess@example.test", name: "Tess Tenant" },
+      { email: "lou@example.test", name: "Lou Landlord" },
+    ],
+    title: "Lease for 4 Mill Lane",
+  };
+
+  await createDraftFromTemplate(userId, template.id, people, {
+    database,
+    storageService,
+  });
+
+  await database.query(`update templates set roles = $2::jsonb where id = $1`, [
+    template.id,
+    JSON.stringify([...stored.rows[0]!.roles].reverse()),
+  ]);
+
+  await assert.rejects(
+    createDraftFromTemplate(userId, template.id, people, {
+      database,
+      storageService,
+    }),
+    (error: unknown) =>
+      error instanceof TemplateError &&
+      error.statusCode === 409 &&
+      error.message === TEMPLATE_ROLES_CHANGED_MESSAGE,
+  );
+});

@@ -122,6 +122,9 @@ export const useTemplateSchema = z.object({
       }
     }),
   title: envelopeTitleSchema,
+  // The roles' ids in the order the form showed them, so a reorder made
+  // in the meantime is refused rather than giving people the wrong fields.
+  roleIds: z.array(idSchema).max(MAX_SIGNERS_CEILING).optional(),
 });
 
 export type TemplateRole = z.infer<typeof templateRoleSchema>;
