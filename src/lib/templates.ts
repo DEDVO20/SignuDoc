@@ -763,6 +763,29 @@ export async function storeNewTemplate(
   return { id: templateId, name: input.name };
 }
 
+export const TEMPLATE_ROLES_CHANGED_MESSAGE =
+  "The template's signers changed after this send started. Open the template again and start a new send.";
+
+/** Whether two role lists put the same roles in the same places. */
+function sameRoleOrder(
+  left: readonly TemplateRole[],
+  right: readonly TemplateRole[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every((role, index) => {
+      const other = right[index];
+
+      return (
+        other !== undefined &&
+        role.id === other.id &&
+        (role.kind ?? "signer") === (other.kind ?? "signer") &&
+        role.step === other.step
+      );
+    })
+  );
+}
+
 /**
  * Starts a draft envelope from a template: the template's document and
  * fields, with a person named for each role. The draft is an ordinary one
@@ -774,8 +797,17 @@ export async function createDraftFromTemplate(
   input: unknown,
   {
     database = getDb(),
+    expectedRoles,
     storageService = createStorageService(),
-  }: TemplateOptions = {},
+  }: TemplateOptions & {
+    /**
+     * The roles as a batch read them when it started. A batch matches each
+     * row's people to the roles by place, so if the owner has since
+     * reordered them or changed who signs or approves, the row is refused
+     * rather than sent to the wrong places.
+     */
+    expectedRoles?: readonly TemplateRole[];
+  } = {},
 ): Promise<DraftFromTemplate> {
   const parsedInput = useTemplateSchema.parse(input);
   const template = await getTemplateRow(userId, templateId, database);
@@ -789,6 +821,10 @@ export async function createDraftFromTemplate(
 
   if (!roles.success || !fields.success) {
     throw new TemplateError(UNUSABLE_TEMPLATE_MESSAGE, 409);
+  }
+
+  if (expectedRoles && !sameRoleOrder(expectedRoles, roles.data)) {
+    throw new TemplateError(TEMPLATE_ROLES_CHANGED_MESSAGE, 409);
   }
 
   const roleIds = new Set(roles.data.map((role) => role.id));
