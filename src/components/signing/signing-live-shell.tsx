@@ -2051,6 +2051,7 @@ function SignerFieldEditor({
       {/* Keep the current editor mounted until inline blur or dialog close. */}
       {open || (needsSheet && !focused) ? (
         <button
+          aria-describedby={error ? `${id}-error` : undefined}
           aria-haspopup="dialog"
           aria-label={value ? `${label}: ${value}` : label}
           className="block h-full w-full text-left"
@@ -2075,12 +2076,13 @@ function SignerFieldEditor({
         <>
           {editor}
           {!focused && preview}
-          {error && (
-            <span className="sr-only" id={`${id}-error`}>
-              {error}
-            </span>
-          )}
         </>
+      )}
+      {/* Mounted in both modes, so the phone button announces the error too. */}
+      {error && (
+        <span className="sr-only" id={`${id}-error`}>
+          {error}
+        </span>
       )}
       {open && (
         <DialogFrame
