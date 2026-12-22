@@ -60,6 +60,9 @@ const EVENT_LABELS = {
   team_deleted: "Team deleted",
   team_member_added: "Added to a team",
   team_member_removed: "Removed from a team",
+  template_sharing_changed: "Template sharing changed",
+  shared_template_used: "A teammate's template used",
+  shared_template_deleted: "Someone else's template deleted",
   team_updated: "Team changed",
   two_factor_backup_codes_regenerated: "New backup codes made",
   two_factor_disabled: "Two-step sign-in turned off",
@@ -179,6 +182,27 @@ function describeEvent(
       ]
         .filter(Boolean)
         .join(": ");
+    case "template_sharing_changed":
+    case "shared_template_used":
+    case "shared_template_deleted":
+      return [
+        typeof metadata.templateName === "string"
+          ? `"${metadata.templateName}"`
+          : null,
+        metadata.shared === true
+          ? "shared with teams"
+          : metadata.shared === false
+            ? "private"
+            : null,
+        typeof metadata.ownerEmail === "string"
+          ? `saved by ${metadata.ownerEmail}`
+          : null,
+        typeof metadata.count === "number"
+          ? `${String(metadata.count)} drafts`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(", ");
     case "envelope_deleted":
       return [
         typeof metadata.title === "string" ? `"${metadata.title}"` : null,
