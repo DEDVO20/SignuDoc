@@ -1844,6 +1844,9 @@ const spanish = {
   "No answer": "Sin respuesta",
   "Back to signers": "Volver a firmantes",
   "Step 3 of 3": "Paso 3 de 3",
+  "Template sharing changed": "Se cambió el acceso compartido a la plantilla",
+  "A teammate's template used": "Se usó la plantilla de un compañero de equipo",
+  "Someone else's template deleted": "Se eliminó la plantilla de otro usuario",
 } as const;
 
 type SigningMessage = keyof typeof spanish;

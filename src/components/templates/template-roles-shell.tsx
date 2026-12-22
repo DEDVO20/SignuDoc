@@ -22,7 +22,7 @@ import type { TemplateRolesData } from "@/lib/template-editing";
 // ("Client", "Landlord") rather than by name, and in what order. The
 // person in each role is named each time the template is used.
 
-const templateSteps = ["Upload", "Signers", "Place fields"];
+const templateSteps = ["Upload", "Signers", "Place fields"] as const;
 const genericSubmitError = "Something went wrong. Please try again.";
 
 type ShellRole = {
